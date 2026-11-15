@@ -1,9 +1,9 @@
 {
- "gerado": "2026-11-11",
+ "gerado": "2026-11-15",
  "uf": "MA",
  "fonte": "ANM/SIGMINE (dados abertos); malha municipal IBGE",
- "processos": 2902,
- "haTotal": 4330006,
+ "processos": 2904,
+ "haTotal": 4339048,
  "porFase": {
   "lavra": {
    "ha": 81711,
@@ -14,16 +14,16 @@
    "n": 1313
   },
   "requerimento": {
-   "ha": 472671,
-   "n": 542
-  },
-  "disponibilidade": {
-   "ha": 1093083,
-   "n": 442
+   "ha": 481713,
+   "n": 544
   },
   "outras": {
    "ha": 15607,
    "n": 19
+  },
+  "disponibilidade": {
+   "ha": 1093083,
+   "n": 442
   }
  },
  "fasesDetalhe": [
@@ -41,7 +41,7 @@
   ],
   [
    "REQUERIMENTO DE PESQUISA",
-   215
+   216
   ],
   [
    "REQUERIMENTO DE LICENCIAMENTO",
@@ -57,7 +57,7 @@
   ],
   [
    "REQUERIMENTO DE LAVRA GARIMPEIRA",
-   94
+   95
   ],
   [
    "REQUERIMENTO DE LAVRA",
@@ -79,7 +79,7 @@
  "substancias": [
   {
    "subs": "MINÉRIO DE FERRO",
-   "ha": 1559677,
+   "ha": 1559660,
    "n": 416
   },
   {
@@ -89,8 +89,8 @@
   },
   {
    "subs": "MINÉRIO DE OURO",
-   "ha": 627080,
-   "n": 186
+   "ha": 636138,
+   "n": 188
   },
   {
    "subs": "BAUXITA",
@@ -277,14 +277,14 @@
    "pctMunicipio": 18.9,
    "porFase": {
     "pesquisa": 81052,
-    "disponibilidade": 19318,
     "requerimento": 20988,
+    "disponibilidade": 19318,
     "lavra": 45
    },
    "processos": {
     "pesquisa": 35,
-    "disponibilidade": 15,
     "requerimento": 12,
+    "disponibilidade": 15,
     "lavra": 1
    },
    "substancias": [
@@ -345,22 +345,22 @@
   {
    "cod": "2103158",
    "nome": "Centro do Guilherme",
-   "ha": 106148,
-   "pctMunicipio": 97.9,
+   "ha": 114623,
+   "pctMunicipio": 105.7,
    "porFase": {
     "pesquisa": 63892,
-    "requerimento": 24045,
+    "requerimento": 32520,
     "disponibilidade": 18211
    },
    "processos": {
     "pesquisa": 24,
-    "requerimento": 13,
+    "requerimento": 14,
     "disponibilidade": 6
    },
    "substancias": [
     [
      "MINÉRIO DE OURO",
-     73316
+     81792
     ],
     [
      "OURO",
@@ -400,15 +400,15 @@
    "ha": 96708,
    "pctMunicipio": 24.3,
    "porFase": {
-    "disponibilidade": 66393,
     "requerimento": 14117,
+    "disponibilidade": 66393,
     "pesquisa": 14709,
     "lavra": 351,
     "outras": 1138
    },
    "processos": {
-    "disponibilidade": 11,
     "requerimento": 3,
+    "disponibilidade": 11,
     "pesquisa": 9,
     "lavra": 8,
     "outras": 1
@@ -438,13 +438,13 @@
    "ha": 95072,
    "pctMunicipio": 26.4,
    "porFase": {
-    "pesquisa": 50614,
     "requerimento": 15662,
+    "pesquisa": 50614,
     "disponibilidade": 28796
    },
    "processos": {
-    "pesquisa": 10,
     "requerimento": 5,
+    "pesquisa": 10,
     "disponibilidade": 7
    },
    "substancias": [
@@ -506,15 +506,15 @@
    "ha": 93762,
    "pctMunicipio": 16.0,
    "porFase": {
+    "requerimento": 1114,
     "disponibilidade": 42377,
     "pesquisa": 48252,
-    "requerimento": 1114,
     "lavra": 2018
    },
    "processos": {
+    "requerimento": 5,
     "disponibilidade": 14,
     "pesquisa": 12,
-    "requerimento": 5,
     "lavra": 4
    },
    "substancias": [
@@ -615,15 +615,15 @@
     "lavra": 5261,
     "pesquisa": 48887,
     "disponibilidade": 5021,
-    "outras": 1908,
-    "requerimento": 16131
+    "requerimento": 16131,
+    "outras": 1908
    },
    "processos": {
     "lavra": 18,
     "pesquisa": 66,
     "disponibilidade": 9,
-    "outras": 2,
-    "requerimento": 13
+    "requerimento": 13,
+    "outras": 2
    },
    "substancias": [
     [
@@ -647,16 +647,16 @@
   {
    "cod": "2103174",
    "nome": "Centro Novo do Maranhão",
-   "ha": 69847,
+   "ha": 70380,
    "pctMunicipio": 8.4,
    "porFase": {
     "pesquisa": 41142,
-    "requerimento": 9685,
+    "requerimento": 10218,
     "disponibilidade": 19020
    },
    "processos": {
     "pesquisa": 23,
-    "requerimento": 12,
+    "requerimento": 13,
     "disponibilidade": 8
    },
    "substancias": [
@@ -666,7 +666,7 @@
     ],
     [
      "MINÉRIO DE OURO",
-     22477
+     23010
     ],
     [
      "ALUMÍNIO",
@@ -708,14 +708,14 @@
    "ha": 69297,
    "pctMunicipio": 5.2,
    "porFase": {
-    "pesquisa": 36722,
     "lavra": 2095,
+    "pesquisa": 36722,
     "requerimento": 10393,
     "disponibilidade": 20087
    },
    "processos": {
-    "pesquisa": 45,
     "lavra": 22,
+    "pesquisa": 45,
     "requerimento": 27,
     "disponibilidade": 21
    },
@@ -744,15 +744,15 @@
    "ha": 67765,
    "pctMunicipio": 33.7,
    "porFase": {
-    "requerimento": 175,
-    "pesquisa": 64583,
     "lavra": 223,
+    "pesquisa": 64583,
+    "requerimento": 175,
     "disponibilidade": 2784
    },
    "processos": {
-    "requerimento": 6,
-    "pesquisa": 16,
     "lavra": 8,
+    "pesquisa": 16,
+    "requerimento": 6,
     "disponibilidade": 4
    },
    "substancias": [
@@ -850,14 +850,14 @@
    "ha": 59729,
    "pctMunicipio": 16.8,
    "porFase": {
+    "lavra": 121,
     "pesquisa": 49940,
-    "disponibilidade": 9668,
-    "lavra": 121
+    "disponibilidade": 9668
    },
    "processos": {
+    "lavra": 4,
     "pesquisa": 18,
-    "disponibilidade": 7,
-    "lavra": 4
+    "disponibilidade": 7
    },
    "substancias": [
     [
@@ -991,17 +991,17 @@
   {
    "cod": "2110609",
    "nome": "São Bernardo",
-   "ha": 54364,
+   "ha": 54363,
    "pctMunicipio": 52.9,
    "porFase": {
-    "requerimento": 10677,
     "disponibilidade": 11415,
+    "requerimento": 10676,
     "lavra": 36,
     "pesquisa": 32236
    },
    "processos": {
-    "requerimento": 8,
     "disponibilidade": 8,
+    "requerimento": 8,
     "lavra": 1,
     "pesquisa": 21
    },
@@ -1118,14 +1118,14 @@
    "ha": 44462,
    "pctMunicipio": 16.2,
    "porFase": {
+    "lavra": 82,
     "pesquisa": 37606,
-    "disponibilidade": 6774,
-    "lavra": 82
+    "disponibilidade": 6774
    },
    "processos": {
+    "lavra": 3,
     "pesquisa": 8,
-    "disponibilidade": 3,
-    "lavra": 3
+    "disponibilidade": 3
    },
    "substancias": [
     [
@@ -1363,14 +1363,14 @@
    "pctMunicipio": 23.3,
    "porFase": {
     "disponibilidade": 22864,
-    "requerimento": 1552,
     "pesquisa": 9842,
+    "requerimento": 1552,
     "lavra": 131
    },
    "processos": {
     "disponibilidade": 7,
-    "requerimento": 3,
     "pesquisa": 4,
+    "requerimento": 3,
     "lavra": 3
    },
    "substancias": [
@@ -1398,14 +1398,14 @@
    "ha": 34263,
    "pctMunicipio": 34.5,
    "porFase": {
-    "pesquisa": 32719,
     "requerimento": 1051,
+    "pesquisa": 32719,
     "lavra": 112,
     "disponibilidade": 381
    },
    "processos": {
-    "pesquisa": 24,
     "requerimento": 2,
+    "pesquisa": 24,
     "lavra": 3,
     "disponibilidade": 2
    },
@@ -1563,11 +1563,11 @@
   {
    "cod": "2110104",
    "nome": "Santa Quitéria do Maranhão",
-   "ha": 30492,
+   "ha": 30475,
    "pctMunicipio": 15.6,
    "porFase": {
     "pesquisa": 17617,
-    "requerimento": 8304,
+    "requerimento": 8287,
     "lavra": 50,
     "disponibilidade": 4522
    },
@@ -1580,7 +1580,7 @@
    "substancias": [
     [
      "MINÉRIO DE FERRO",
-     16088
+     16071
     ],
     [
      "ILMENITA",
@@ -1668,16 +1668,16 @@
    "ha": 28499,
    "pctMunicipio": 18.7,
    "porFase": {
-    "requerimento": 2992,
     "pesquisa": 3773,
+    "disponibilidade": 21699,
     "lavra": 35,
-    "disponibilidade": 21699
+    "requerimento": 2992
    },
    "processos": {
-    "requerimento": 3,
     "pesquisa": 5,
+    "disponibilidade": 16,
     "lavra": 1,
-    "disponibilidade": 16
+    "requerimento": 3
    },
    "substancias": [
     [
@@ -1704,14 +1704,14 @@
    "ha": 26893,
    "pctMunicipio": 35.6,
    "porFase": {
-    "lavra": 116,
     "requerimento": 17608,
+    "lavra": 116,
     "pesquisa": 4835,
     "disponibilidade": 4334
    },
    "processos": {
-    "lavra": 3,
     "requerimento": 7,
+    "lavra": 3,
     "pesquisa": 10,
     "disponibilidade": 6
    },
@@ -1826,15 +1826,15 @@
    "ha": 23715,
    "pctMunicipio": 10.4,
    "porFase": {
-    "lavra": 119,
     "outras": 2132,
+    "lavra": 119,
     "pesquisa": 1419,
     "requerimento": 35,
     "disponibilidade": 20010
    },
    "processos": {
-    "lavra": 11,
     "outras": 2,
+    "lavra": 11,
     "pesquisa": 2,
     "requerimento": 1,
     "disponibilidade": 12
@@ -2056,16 +2056,16 @@
    "ha": 20865,
    "pctMunicipio": 15.2,
    "porFase": {
-    "lavra": 1889,
     "pesquisa": 9214,
-    "requerimento": 9502,
-    "disponibilidade": 260
+    "lavra": 1889,
+    "disponibilidade": 260,
+    "requerimento": 9502
    },
    "processos": {
-    "lavra": 30,
     "pesquisa": 13,
-    "requerimento": 13,
-    "disponibilidade": 8
+    "lavra": 30,
+    "disponibilidade": 8,
+    "requerimento": 13
    },
    "substancias": [
     [
@@ -2158,15 +2158,15 @@
    "ha": 19186,
    "pctMunicipio": 15.6,
    "porFase": {
+    "requerimento": 2302,
     "disponibilidade": 4851,
     "pesquisa": 12016,
-    "requerimento": 2302,
     "lavra": 18
    },
    "processos": {
+    "requerimento": 4,
     "disponibilidade": 3,
     "pesquisa": 9,
-    "requerimento": 4,
     "lavra": 1
    },
    "substancias": [
@@ -2187,15 +2187,15 @@
    "pctMunicipio": 3.6,
    "porFase": {
     "lavra": 390,
-    "pesquisa": 14999,
+    "disponibilidade": 3449,
     "requerimento": 198,
-    "disponibilidade": 3449
+    "pesquisa": 14999
    },
    "processos": {
     "lavra": 19,
-    "pesquisa": 25,
+    "disponibilidade": 10,
     "requerimento": 9,
-    "disponibilidade": 10
+    "pesquisa": 25
    },
    "substancias": [
     [
@@ -2435,14 +2435,14 @@
    "pctMunicipio": 8.2,
    "porFase": {
     "pesquisa": 11907,
-    "disponibilidade": 283,
     "lavra": 1181,
+    "disponibilidade": 283,
     "requerimento": 1177
    },
    "processos": {
     "pesquisa": 42,
-    "disponibilidade": 6,
     "lavra": 36,
+    "disponibilidade": 6,
     "requerimento": 8
    },
    "substancias": [
@@ -2538,16 +2538,16 @@
    "ha": 13465,
    "pctMunicipio": 4.2,
    "porFase": {
-    "pesquisa": 12384,
     "disponibilidade": 282,
-    "lavra": 246,
-    "requerimento": 553
+    "pesquisa": 12384,
+    "requerimento": 553,
+    "lavra": 246
    },
    "processos": {
-    "pesquisa": 12,
     "disponibilidade": 3,
-    "lavra": 6,
-    "requerimento": 3
+    "pesquisa": 12,
+    "requerimento": 3,
+    "lavra": 6
    },
    "substancias": [
     [
@@ -2642,13 +2642,13 @@
    "ha": 12375,
    "pctMunicipio": 20.0,
    "porFase": {
-    "disponibilidade": 5785,
     "pesquisa": 5115,
+    "disponibilidade": 5785,
     "requerimento": 1475
    },
    "processos": {
-    "disponibilidade": 4,
     "pesquisa": 4,
+    "disponibilidade": 4,
     "requerimento": 1
    },
    "substancias": [
@@ -2842,14 +2842,14 @@
    "porFase": {
     "lavra": 352,
     "pesquisa": 697,
-    "disponibilidade": 60,
-    "requerimento": 7903
+    "requerimento": 7903,
+    "disponibilidade": 60
    },
    "processos": {
     "lavra": 10,
     "pesquisa": 11,
-    "disponibilidade": 2,
-    "requerimento": 10
+    "requerimento": 10,
+    "disponibilidade": 2
    },
    "substancias": [
     [
@@ -2932,15 +2932,15 @@
    "ha": 6948,
    "pctMunicipio": 33.8,
    "porFase": {
-    "disponibilidade": 1534,
-    "requerimento": 1157,
     "pesquisa": 4217,
+    "requerimento": 1157,
+    "disponibilidade": 1534,
     "lavra": 41
    },
    "processos": {
-    "disponibilidade": 2,
-    "requerimento": 7,
     "pesquisa": 12,
+    "requerimento": 7,
+    "disponibilidade": 2,
     "lavra": 2
    },
    "substancias": [
@@ -3169,14 +3169,14 @@
    "pctMunicipio": 4.7,
    "porFase": {
     "disponibilidade": 3235,
-    "lavra": 27,
     "pesquisa": 2369,
+    "lavra": 27,
     "requerimento": 40
    },
    "processos": {
     "disponibilidade": 3,
-    "lavra": 1,
     "pesquisa": 1,
+    "lavra": 1,
     "requerimento": 2
    },
    "substancias": [
@@ -3292,16 +3292,16 @@
    "ha": 4659,
    "pctMunicipio": 6.5,
    "porFase": {
-    "requerimento": 24,
-    "lavra": 347,
     "pesquisa": 4163,
+    "lavra": 347,
+    "requerimento": 24,
     "disponibilidade": 75,
     "outras": 51
    },
    "processos": {
-    "requerimento": 2,
-    "lavra": 9,
     "pesquisa": 15,
+    "lavra": 9,
+    "requerimento": 2,
     "disponibilidade": 3,
     "outras": 1
    },
@@ -3330,13 +3330,13 @@
    "ha": 3719,
    "pctMunicipio": 2.1,
    "porFase": {
-    "requerimento": 67,
     "pesquisa": 3642,
+    "requerimento": 67,
     "lavra": 10
    },
    "processos": {
-    "requerimento": 2,
     "pesquisa": 8,
+    "requerimento": 2,
     "lavra": 1
    },
    "substancias": [
@@ -3460,14 +3460,14 @@
    "ha": 2829,
    "pctMunicipio": 0.8,
    "porFase": {
-    "requerimento": 120,
     "disponibilidade": 205,
+    "requerimento": 120,
     "lavra": 78,
     "pesquisa": 2427
    },
    "processos": {
-    "requerimento": 5,
     "disponibilidade": 4,
+    "requerimento": 5,
     "lavra": 4,
     "pesquisa": 3
    },
@@ -3496,13 +3496,13 @@
    "ha": 2805,
    "pctMunicipio": 3.6,
    "porFase": {
-    "lavra": 3,
     "requerimento": 1064,
+    "lavra": 3,
     "pesquisa": 1738
    },
    "processos": {
-    "lavra": 2,
     "requerimento": 1,
+    "lavra": 2,
     "pesquisa": 3
    },
    "substancias": [
@@ -3545,6 +3545,32 @@
    ]
   },
   {
+   "cod": "2101970",
+   "nome": "Boa Vista do Gurupi",
+   "ha": 2411,
+   "pctMunicipio": 5.9,
+   "porFase": {
+    "pesquisa": 836,
+    "requerimento": 670,
+    "disponibilidade": 905
+   },
+   "processos": {
+    "pesquisa": 2,
+    "requerimento": 4,
+    "disponibilidade": 1
+   },
+   "substancias": [
+    [
+     "MINÉRIO DE OURO",
+     1575
+    ],
+    [
+     "QUARTZO",
+     836
+    ]
+   ]
+  },
+  {
    "cod": "2104404",
    "nome": "Gonçalves Dias",
    "ha": 2398,
@@ -3559,32 +3585,6 @@
     [
      "MINÉRIO DE FERRO",
      2398
-    ]
-   ]
-  },
-  {
-   "cod": "2101970",
-   "nome": "Boa Vista do Gurupi",
-   "ha": 2391,
-   "pctMunicipio": 5.9,
-   "porFase": {
-    "pesquisa": 836,
-    "requerimento": 650,
-    "disponibilidade": 905
-   },
-   "processos": {
-    "pesquisa": 2,
-    "requerimento": 3,
-    "disponibilidade": 1
-   },
-   "substancias": [
-    [
-     "MINÉRIO DE OURO",
-     1556
-    ],
-    [
-     "QUARTZO",
-     836
     ]
    ]
   },
@@ -3742,13 +3742,13 @@
    "ha": 1914,
    "pctMunicipio": 2.0,
    "porFase": {
-    "pesquisa": 511,
     "requerimento": 426,
+    "pesquisa": 511,
     "disponibilidade": 978
    },
    "processos": {
-    "pesquisa": 1,
     "requerimento": 1,
+    "pesquisa": 1,
     "disponibilidade": 2
    },
    "substancias": [
@@ -3816,13 +3816,13 @@
    "ha": 1463,
    "pctMunicipio": 2.0,
    "porFase": {
-    "pesquisa": 1003,
     "lavra": 40,
+    "pesquisa": 1003,
     "requerimento": 420
    },
    "processos": {
-    "pesquisa": 7,
     "lavra": 2,
+    "pesquisa": 7,
     "requerimento": 5
    },
    "substancias": [
@@ -3866,15 +3866,15 @@
    "ha": 1383,
    "pctMunicipio": 1.9,
    "porFase": {
+    "disponibilidade": 65,
     "lavra": 0,
     "requerimento": 47,
-    "disponibilidade": 65,
     "pesquisa": 1271
    },
    "processos": {
+    "disponibilidade": 2,
     "lavra": 1,
     "requerimento": 2,
-    "disponibilidade": 2,
     "pesquisa": 4
    },
    "substancias": [
@@ -3902,15 +3902,15 @@
    "ha": 1373,
    "pctMunicipio": 1.7,
    "porFase": {
-    "lavra": 92,
     "pesquisa": 1165,
     "requerimento": 113,
+    "lavra": 92,
     "disponibilidade": 3
    },
    "processos": {
-    "lavra": 4,
     "pesquisa": 4,
     "requerimento": 2,
+    "lavra": 4,
     "disponibilidade": 1
    },
    "substancias": [
@@ -3938,14 +3938,14 @@
    "ha": 1257,
    "pctMunicipio": 0.5,
    "porFase": {
-    "lavra": 140,
     "requerimento": 55,
+    "lavra": 140,
     "disponibilidade": 20,
     "pesquisa": 1042
    },
    "processos": {
-    "lavra": 5,
     "requerimento": 2,
+    "lavra": 5,
     "disponibilidade": 3,
     "pesquisa": 6
    },
@@ -4022,16 +4022,16 @@
    "ha": 1142,
    "pctMunicipio": 0.7,
    "porFase": {
-    "lavra": 11,
-    "pesquisa": 1034,
+    "requerimento": 65,
     "disponibilidade": 32,
-    "requerimento": 65
+    "lavra": 11,
+    "pesquisa": 1034
    },
    "processos": {
-    "lavra": 3,
-    "pesquisa": 5,
+    "requerimento": 4,
     "disponibilidade": 1,
-    "requerimento": 4
+    "lavra": 3,
+    "pesquisa": 5
    },
    "substancias": [
     [
@@ -4258,14 +4258,14 @@
    "ha": 668,
    "pctMunicipio": 0.6,
    "porFase": {
-    "requerimento": 14,
     "pesquisa": 537,
+    "requerimento": 14,
     "disponibilidade": 42,
     "lavra": 75
    },
    "processos": {
-    "requerimento": 1,
     "pesquisa": 6,
+    "requerimento": 1,
     "disponibilidade": 1,
     "lavra": 2
    },
@@ -4321,14 +4321,14 @@
    "pctMunicipio": 0.8,
    "porFase": {
     "requerimento": 78,
-    "lavra": 16,
     "disponibilidade": 27,
+    "lavra": 16,
     "pesquisa": 473
    },
    "processos": {
     "requerimento": 5,
-    "lavra": 2,
     "disponibilidade": 3,
+    "lavra": 2,
     "pesquisa": 1
    },
    "substancias": [
@@ -4389,14 +4389,14 @@
    "pctMunicipio": 3.5,
    "porFase": {
     "lavra": 151,
-    "pesquisa": 344,
     "requerimento": 14,
+    "pesquisa": 344,
     "disponibilidade": 14
    },
    "processos": {
     "lavra": 8,
-    "pesquisa": 3,
     "requerimento": 1,
+    "pesquisa": 3,
     "disponibilidade": 1
    },
    "substancias": [
@@ -4470,12 +4470,12 @@
    "ha": 277,
    "pctMunicipio": 0.2,
    "porFase": {
-    "lavra": 176,
-    "disponibilidade": 101
+    "disponibilidade": 101,
+    "lavra": 176
    },
    "processos": {
-    "lavra": 5,
-    "disponibilidade": 2
+    "disponibilidade": 2,
+    "lavra": 5
    },
    "substancias": [
     [
@@ -4630,12 +4630,12 @@
    "ha": 128,
    "pctMunicipio": 0.6,
    "porFase": {
-    "requerimento": 45,
-    "lavra": 83
+    "lavra": 83,
+    "requerimento": 45
    },
    "processos": {
-    "requerimento": 3,
-    "lavra": 3
+    "lavra": 3,
+    "requerimento": 3
    },
    "substancias": [
     [
@@ -5789,7 +5789,7 @@
   ],
   [
    2026,
-   165
+   167
   ]
  ],
  "titularesMaiorArea": [
