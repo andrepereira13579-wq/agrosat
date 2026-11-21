@@ -323,8 +323,34 @@ const RENDER = {
       const p = ft.properties, oh = interHa(F, ft);
       return { ft, cod: pick(p, 'cod_imovel') || '—', st: pick(p, 'status_imovel') || '', area: +pick(p, 'area', 'num_area') || turf.area(ft) / 1e4, mun: pick(p, 'municipio', 'nom_munici') || '', tipo: pick(p, 'tipo_imovel') || '', cond: pick(p, 'condicao', 'des_condic') || '', oh };
     }).filter(r => r.oh > 0.01).sort((a, b) => b.oh - a.oh);
-    camada(rows.map(r => r.ft), { color: '#ffd400', weight: 2, fill: false }, ft => `<b>CAR</b><br>${esc(pick(ft.properties, 'cod_imovel') || '')}`);
     const proprio = f.car ? rows.find(r => r.cod === f.car) : rows.find(r => r.oh / areaF > 0.8);
+    // toque em cada contorno amarelo: dados públicos do CAR daquele imóvel
+    const porFt = new Map(rows.map(r => [r.ft, r]));
+    const fichaCAR = ft => {
+      const r = porFt.get(ft), p = ft.properties || {}, mf = pick(p, 'mod_fiscal', 'modulo_fiscal', 'num_modulo'), dt = pick(p, 'dat_criacao', 'data_criacao', 'data_inscricao', 'dat_atualizacao');
+      const geo = turf.area(ft) / 1e4;
+      return `<div style="min-width:210px"><b>CAR ${r === proprio ? '(desta fazenda)' : 'sobreposto'}</b><br><span style="font-size:11px;word-break:break-all">${esc(r.cod)}</span>
+        <table class="tb" style="margin-top:4px">
+        <tr><td>Área declarada</td><td><b>${ha(r.area)}</b></td></tr>
+        ${Math.abs(geo - r.area) / Math.max(r.area, 1) > 0.05 ? `<tr><td>Área do desenho</td><td>${ha(geo)}</td></tr>` : ''}
+        <tr><td>Dentro desta fazenda</td><td><b>${ha(Math.min(r.oh, areaF))}</b> (${fmt(Math.min(100, r.oh / areaF * 100), 0)}% da fazenda)</td></tr>
+        <tr><td>Situação</td><td>${STATUS_CAR[r.st] || esc(r.st || '—')}</td></tr>
+        ${r.cond ? `<tr><td>Condição</td><td>${esc(r.cond)}</td></tr>` : ''}
+        ${r.tipo ? `<tr><td>Tipo</td><td>${esc({ IRU: 'Imóvel rural', AST: 'Assentamento', PCT: 'Povos e comunidades tradicionais' }[r.tipo] || r.tipo)}</td></tr>` : ''}
+        ${mf ? `<tr><td>Módulos fiscais</td><td>${fmt(+mf, 2)}</td></tr>` : ''}
+        ${r.mun ? `<tr><td>Município</td><td>${esc(r.mun)}</td></tr>` : ''}
+        ${dt ? `<tr><td>Inscrição</td><td>${esc(String(dt).slice(0, 10))}</td></tr>` : ''}
+        </table><span style="font-size:11px;color:#888">O CAR público não traz nome do imóvel nem do proprietário (LGPD).</span></div>`;
+    };
+    // um toque mostra TODOS os CAR que passam naquele ponto (onde há sobreposição, um em cima do outro)
+    rows.forEach(r => L.geoJSON(r.ft, { style: { color: '#ffd400', weight: 3, fill: true, fillOpacity: 0.01 } }).on('click', e => {
+      L.DomEvent.stop(e);
+      const pt = turf.point([e.latlng.lng, e.latlng.lat]);
+      let aqui = rows.filter(x => { try { return turf.booleanPointInPolygon(pt, x.ft); } catch (er) { return false; } });
+      if (!aqui.length) aqui = [r];
+      aqui.sort((a, b) => (b === proprio) - (a === proprio) || a.area - b.area);
+      L.popup({ maxHeight: 360, maxWidth: 300 }).setLatLng(e.latlng).setContent((aqui.length > 1 ? `<b>${aqui.length} CAR neste ponto</b><hr>` : '') + aqui.map(x => fichaCAR(x.ft)).join('<hr>')).openOn(map);
+    }).addTo(DL.group));
     const outros = rows.filter(r => r !== proprio && r.oh > 0.5);
     let nivel = 'ok', resumo;
     if (!rows.length) { nivel = 'alerta'; resumo = 'Nenhum CAR encontrado sobre esta área.'; }
