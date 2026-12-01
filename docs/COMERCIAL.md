@@ -22,5 +22,5 @@ Auditoria completa (Fase 1): documento "AgroSat — Fase 1: Auditoria do reposit
 | --- | --- | --- |
 | 1. Auditoria | concluída 22/11 | sem mudança de código |
 | 2. Backup e branch | concluída 22/11 | esta branch; ponto de backup `a41c374` |
-| 3. Banco e segurança | instalado 01/12 | projeto Supabase `agrosat` (ref `ywlwdfvlilsgcxsaftkp`, São Paulo, conta andrespzoot@gmail.com); migrations 1–3 aplicadas; teste de isolamento 14/14 OK e desfeito; migration 4 (fechar funções internas à API) aguardando confirmação no Supabase |
+| 3. Banco e segurança | concluída 01/12 | projeto Supabase `agrosat` (ref `ywlwdfvlilsgcxsaftkp`, São Paulo, conta andrespzoot@gmail.com); migrations 1–4 aplicadas; teste de isolamento 18/18 OK e desfeito; avisos restantes do verificador são intencionais (funções das regras de acesso, só para usuário logado, respondem só sobre ele mesmo) |
 | 4–12 | — | |
