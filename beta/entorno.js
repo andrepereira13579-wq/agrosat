@@ -15,14 +15,17 @@ const RAIZ = {
   ana2: 'https://www.snirh.gov.br/arcgis/rest/services',
 };
 const TEMAS_ENTORNO = [
-  { k: 'solar', nome: 'Usinas solares (UFV)', raiz: ['aneel', 'infrasa'], re: /fotovolt|\bUFV\b|solar/i, raio: 50 },
-  { k: 'hidro', nome: 'Hidrelétricas (UHE, PCH, CGH)', raiz: ['aneel', 'infrasa'], re: /\bUHE\b|\bPCH\b|\bCGH\b|hidrel/i, raio: 50 },
-  { k: 'termo', nome: 'Termelétricas (UTE)', raiz: ['aneel', 'infrasa'], re: /\bUTE\b|termel/i, raio: 50 },
-  { k: 'lt', nome: 'Linhas de transmissão', raiz: ['aneel', 'infrasa'], re: /linhas? de transmiss|\bLT\b/i, raio: 20 },
-  { k: 'se', nome: 'Subestações', raiz: ['aneel', 'infrasa'], re: /subesta/i, raio: 30 },
+  { k: 'solar', nome: 'Usinas solares (UFV)', raiz: ['aneel', 'infrasa'], re: /fotovolt|\bUFV\b|solar/i, raio: 50, fixas: [{ url: 'https://sigel.aneel.gov.br/arcgis/rest/services/PORTAL/Camadas_Downloads/MapServer/21', nome: 'ANEEL/SIGEL › Usinas fotovoltaicas (UFV)' }] },
+  { k: 'hidro', nome: 'Hidrelétricas (UHE, PCH, CGH)', raiz: ['aneel', 'infrasa'], re: /\bUHE\b|\bPCH\b|\bCGH\b|hidrel/i, raio: 50, fixas: [{ url: 'https://sigel.aneel.gov.br/arcgis/rest/services/PORTAL/Camadas_Downloads/MapServer/2', nome: 'ANEEL/SIGEL › UHE' }, { url: 'https://sigel.aneel.gov.br/arcgis/rest/services/PORTAL/Camadas_Downloads/MapServer/3', nome: 'ANEEL/SIGEL › PCH' }, { url: 'https://sigel.aneel.gov.br/arcgis/rest/services/PORTAL/Camadas_Downloads/MapServer/4', nome: 'ANEEL/SIGEL › CGH' }] },
+  { k: 'termo', nome: 'Termelétricas (UTE)', raiz: ['aneel', 'infrasa'], re: /\bUTE\b|termel/i, raio: 50, fixas: [{ url: 'https://sigel.aneel.gov.br/arcgis/rest/services/PORTAL/Camadas_Downloads/MapServer/18', nome: 'ANEEL/SIGEL › Termelétricas (UTE)' }] },
+  { k: 'lt', nome: 'Linhas de transmissão', raiz: ['aneel', 'infrasa'], re: /linhas? de transmiss|\bLT\b/i, raio: 20, fixas: [{ url: 'https://sigel.aneel.gov.br/arcgis/rest/services/PORTAL/Transmissão/MapServer/1', nome: 'ANEEL/SIGEL › Linhas de transmissão' }] },
+  { k: 'se', nome: 'Subestações', raiz: ['aneel', 'infrasa'], re: /subesta/i, raio: 30, fixas: [{ url: 'https://sigel.aneel.gov.br/arcgis/rest/services/PORTAL/Transmissão/MapServer/3', nome: 'ANEEL/SIGEL › Subestações' }] },
   { k: 'min', nome: 'Processos minerários (ANM)', raiz: 'anm', re: /processos? miner[aá]rios? ativos/i, uma: true, reserva: 'https://geo.anm.gov.br/arcgis/rest/services/SIGMINE/dados_anm/FeatureServer/0', raio: 10, dentro: 'alerta' },
-  { k: 'outorga', nome: 'Outorgas de água (ANA)', raiz: ['ana', 'ana2'], re: /outorg/i, raio: 10 },
-  { k: 'pivo', nome: 'Pivôs centrais', raiz: ['ana', 'ana2'], re: /piv[oô]/i, raio: 20 },
+  // ANA: camadas fixas (o catálogo da ANA tem centenas de serviços e estas ficam fora da varredura)
+  { k: 'outorga', nome: 'Outorgas e usos de água (ANA/CNARH)', raiz: [], re: /outorg|cnarh/i, raio: 10,
+    fixas: [{ url: 'https://portal1.snirh.gov.br/server/rest/services/SFI/Interferências_CNARH/MapServer/0', nome: 'CNARH › Usos federais' }, { url: 'https://portal1.snirh.gov.br/server/rest/services/SFI/Interferências_CNARH/MapServer/1', nome: 'CNARH › Usos estaduais' }] },
+  { k: 'pivo', nome: 'Pivôs centrais', raiz: [], re: /piv[oô]/i, raio: 20,
+    fixas: [{ url: 'https://portal1.snirh.gov.br/server/rest/services/SFI/PIVOS_2022_SNIRH/MapServer/0', nome: 'ANA › Pivôs centrais 2022' }] },
   { k: 'barragem', nome: 'Barragens (SNISB)', raiz: ['ana', 'ana2', 'infrasa'], re: /barrag|snisb/i, raio: 50 },
   { k: 'flopub', nome: 'Florestas públicas (SFB)', raiz: 'ibama', re: /floresta.{0,4}p[uú]blica|cnfp/i, raio: 5, dentro: 'alerta' },
   { k: 'armazem', nome: 'Armazéns e silos', raiz: ['infrasa'], re: /armaz|silo|conab/i, raio: 50 },
@@ -97,6 +100,18 @@ function distKmFeicao(F, ft) {
 }
 
 async function consultarTema(T, F) {
+  const b = turf.bbox(turf.buffer(F, T.raio, { units: 'kilometers' }));
+  const montar = (feats, alvo) => ({
+    itens: feats.map(ft => ({ ft, nome: nomeDe(ft.properties), det: detalheDe(ft.properties), km: distKmFeicao(F, ft) })).filter(x => x.km <= T.raio).sort((a, b) => a.km - b.km),
+    camadas: alvo.map(c => c.nome),
+  });
+  // 1º: camadas oficiais conhecidas (endereço fixo); se todas falharem, procura no catálogo do órgão
+  if (T.fixas) {
+    const feats = []; let ok = 0, erroF = null;
+    for (const c of T.fixas) { try { feats.push(...(await arcgisNaArea(c.url, b)).map(f => (f.properties._camada = c.nome, f))); ok++; } catch (e) { erroF = e; console.warn(T.k, c.url, e.message); } }
+    if (ok) return montar(feats, T.fixas);
+    if (!T.raiz || !T.raiz.length) throw erroF || new Error('camada do órgão não respondeu');
+  }
   // tenta cada órgão da lista até achar a camada (ex.: ANEEL; se recusar, Infra S.A./EPE)
   const raizes = Array.isArray(T.raiz) ? T.raiz : [T.raiz];
   let alvo = [], erro = null;
@@ -104,14 +119,11 @@ async function consultarTema(T, F) {
     try { alvo = (await indiceCatalogo(rz)).filter(c => T.re.test(c.nome)).sort((a, b) => /FeatureServer/.test(b.url) - /FeatureServer/.test(a.url)).slice(0, T.uma ? 1 : 4); if (alvo.length) break; }
     catch (e) { erro = e; }
   }
-  if (!alvo.length && T.reserva) alvo = [{ url: T.reserva, nome: 'reserva' }];
+  if (!alvo.length && T.reserva) alvo = [].concat(T.reserva).map(x => typeof x === 'string' ? { url: x, nome: 'reserva' } : x);
   if (!alvo.length) throw erro || new Error('camada não encontrada no catálogo do órgão');
-  const b = turf.bbox(turf.buffer(F, T.raio, { units: 'kilometers' }));
   const feats = [];
   for (const c of alvo) { try { feats.push(...(await arcgisNaArea(c.url, b)).map(f => (f.properties._camada = c.nome, f))); } catch (e) { console.warn(T.k, c.url, e.message); } }
-  const itens = feats.map(ft => ({ ft, nome: nomeDe(ft.properties), det: detalheDe(ft.properties), km: distKmFeicao(F, ft) }))
-    .filter(x => x.km <= T.raio).sort((a, b) => a.km - b.km);
-  return { itens, camadas: alvo.map(c => c.nome) };
+  return montar(feats, alvo);
 }
 
 // ---------- IPHAN: sítios arqueológicos (GeoServer) ----------

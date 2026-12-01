@@ -31,9 +31,11 @@ async function buscarTexto(url) {
   }
   if (!CONF.proxy) throw new Error('esta base não aceita consulta direta do navegador. Configure o servidor-ponte em ⚙ Configurações.');
   // servidor do órgão sobrecarregado (502/503/504): espera e tenta de novo antes de desistir
-  let r;
+  let r, alvo = url;
   for (let i = 0; i < 3; i++) {
-    r = await fetch(viaPonte(url));
+    r = await fetch(viaPonte(alvo));
+    // 525: o Cloudflare não fecha a conexão segura com o órgão (ex.: ANEEL/SIGEL); a ponte busca em http
+    if (r.status === 525 && alvo.startsWith('https://')) { alvo = 'http://' + alvo.slice(8); i--; continue; }
     if (r.ok || ![502, 503, 504].includes(r.status) || i === 2) break;
     await new Promise(res => setTimeout(res, [4000, 10000][i]));
   }
@@ -127,8 +129,11 @@ function esriParaGeoJSON(j) {
   return { type: 'FeatureCollection', features };
 }
 async function arcgisNaArea(servico, b) {
-  const q = `${servico}/query?where=1%3D1&geometry=${bboxStr(b)}&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=*&returnGeometry=true&outSR=4326&resultRecordCount=500&f=json`;
-  const fc = esriParaGeoJSON(JSON.parse(await buscarTexto(q)));
+  const q = `${servico}/query?where=1%3D1&geometry=${bboxStr(b)}&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=*&returnGeometry=true&outSR=4326&f=json`;
+  let j = JSON.parse(await buscarTexto(q + '&resultRecordCount=500'));
+  // camadas antigas (MapServer sem paginação) recusam resultRecordCount: repete sem ele
+  if (j && j.error && /pagination/i.test(JSON.stringify(j.error))) j = JSON.parse(await buscarTexto(q));
+  const fc = esriParaGeoJSON(j);
   fc.features.forEach(fixAxis);
   return fc.features;
 }
