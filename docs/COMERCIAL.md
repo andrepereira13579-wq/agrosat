@@ -12,6 +12,7 @@ Auditoria completa (Fase 1): documento "AgroSat — Fase 1: Auditoria do reposit
 | --- | --- |
 | 22/11/2026 | Banco: Supabase (PostgreSQL + PostGIS), projeto separado do Agente de IA do ATeG |
 | 22/11/2026 | Pagamentos: geridos por plataforma, no mesmo modelo do Agente de IA do ATeG (licença emitida/renovada pelo administrador); integração automática com gateway fica para depois |
+| 01/12/2026 | Projeto Supabase do AgroSat em outra conta Supabase (a conta atual está no limite de 2 projetos gratuitos) |
 | pendente | Repositório privado e nova hospedagem |
 | pendente | Limpeza do histórico (KMLs de clientes em commits antigos) |
 | pendente | Clima (Open-Meteo) e mapa de fundo (Esri): pagar ou trocar por fonte livre para uso comercial |
@@ -21,5 +22,5 @@ Auditoria completa (Fase 1): documento "AgroSat — Fase 1: Auditoria do reposit
 | --- | --- | --- |
 | 1. Auditoria | concluída 22/11 | sem mudança de código |
 | 2. Backup e branch | concluída 22/11 | esta branch; ponto de backup `a41c374` |
-| 3. Banco e segurança | a iniciar | migrations em `supabase/migrations/` |
+| 3. Banco e segurança | em andamento | 3 migrations escritas (17 tabelas, RLS, licença no servidor, auditoria, Storage, planos sem preço) + teste `supabase/tests/isolamento.sql`; falta instalar no projeto Supabase (outra conta, decidido 01/12) |
 | 4–12 | — | |
