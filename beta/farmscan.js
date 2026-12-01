@@ -165,7 +165,7 @@
       const flo = A.uso.classes.filter(c => [3, 5, 6, 49].includes(c.v)).reduce((s, c) => s + c.ha, 0), sav = A.uso.classes.filter(c => c.v === 4).reduce((s, c) => s + c.ha, 0);
       A.uso.natHa = natHa; A.uso.nativaDom = flo >= sav && flo > 0 ? 'floresta' : sav > 0 ? 'savana' : 'campo';
     }
-    if (R.u08) { const Rs = MB.resumo(R.u08); A.nat08 = (Rs.porGrupo.nat || 0) * Rs.pxHa; A.fonte08 = R.u08.fonte === 'tc' ? 'TerraClass' : 'MapBiomas'; A.cobre08 = R.u08.cobre; }
+    if (R.u08) { const Rs = MB.resumo(R.u08); A.nat08 = (Rs.porGrupo.nat || 0) * Rs.pxHa; A.fonte08 = R.u08.fonte === 'tc' ? 'TerraClass' : R.u08.fonte === 'prodes' ? 'PRODES Brasil' : 'MapBiomas'; A.cobre08 = R.u08.cobre; }
     // Reserva Legal
     {
       const legal = naAmazoniaLegal(D.centro[0], D.centro[1], (A.carDados && A.carDados.uf) || D.uf);
@@ -374,7 +374,7 @@
         <h3>Reserva Legal (estimativa)</h3>
         ${kpis([[`${rl.pct}%`, rl.regra], [ha(rl.exig), 'exigência mínima'], [ha(rl.nat), 'vegetação nativa hoje'], [Number.isFinite(A.nat08) ? ha(A.nat08) : '—', `nativa em 2008 (${A.fonte08 || 'MapBiomas'} 30 m)`]])}
         <p>${selo(rl.nivel)} ${rl.resumo}</p>
-        ${A.uso.m.alt ? `<p class="nota"><b>Base substituta:</b> o MapBiomas suspendeu os downloads de mapas. ${esc(A.uso.m.nota || '')} ${Number.isFinite(A.nat08) ? `A vegetação de 2008 vem do ${A.fonte08}${A.cobre08 < 0.9 ? ` (só ${Math.round(A.cobre08 * 100)}% da área tem leitura em 2008)` : ''}.` : `A vegetação de 2008 ficou sem leitura: ${esc(D.E && D.E.u08 || 'o TerraClass 2008 cobre só o bioma Amazônia')}.`}</p>` : ''}
+        ${A.uso.m.alt ? `<p class="nota"><b>Base substituta:</b> o MapBiomas suspendeu os downloads de mapas. ${esc(A.uso.m.nota || '')} ${Number.isFinite(A.nat08) ? `A vegetação de 2008 vem do ${A.fonte08}${A.cobre08 < 0.9 ? ` (só ${Math.round(A.cobre08 * 100)}% da área tem leitura em 2008)` : ''}.` : `A vegetação de 2008 ficou sem leitura: ${esc(D.E && D.E.u08 || 'as bases substitutas não responderam')}.`}</p>` : ''}
         <p class="nota">Estimativa pela regra geral do Código Florestal (art. 12), sobre a área ${A.carDados ? 'declarada no CAR' : 'do perímetro'}. Não desconta APP nem considera compensação, servidão ou RL averbada fora do imóvel. A RL oficial é a declarada e aprovada no SICAR; a vegetação nativa aqui vem de imagens de satélite. Não substitui análise técnica do CAR.</p>`);
     }
 
@@ -575,7 +575,7 @@
         ['Crédito rural', 'Banco Central do Brasil (Sicor, dados abertos)', 'glebas financiadas que se sobrepõem ao limite'],
         ['Áreas queimadas', R.aq && R.aq.fonte ? R.aq.fonte : 'MapBiomas Fogo, Coleção 5 (30 m); se fora do ar, MODIS MCD64A1 (NASA)', 'pixels dentro do limite, por mês'],
         ['Uso do solo e pastagem', A.uso ? A.uso.cit + (A.uso.m.alt ? ' (MapBiomas com downloads suspensos)' : '') : 'MapBiomas (10 m e 30 m)', 'pixels dentro do limite'],
-        ['Vegetação em 2008', R.u08 ? (R.u08.fonte === 'tc' ? 'TerraClass 2008 (INPE / Embrapa, 30 m)' : 'MapBiomas Coleção 10 (30 m)') : 'Não consultado', 'pixels de vegetação nativa dentro do limite'],
+        ['Vegetação em 2008', R.u08 ? (R.u08.fonte === 'tc' ? 'TerraClass 2008 (INPE / Embrapa, 30 m)' : R.u08.fonte === 'prodes' ? 'PRODES Brasil (INPE, 30 m, todos os biomas)' : 'MapBiomas Coleção 10 (30 m)') : 'Não consultado', 'pixels de vegetação nativa dentro do limite'],
         ['Imagem e vigor', 'Sentinel-2 (ESA/Copernicus, Earth Search)', 'imagem mais limpa dos últimos 4 meses'],
         ['Imagem de 2 m', 'CBERS-4A WPM (INPE, Brazil Data Cube)', 'imagem mais recente com pouca nuvem que cobre a área'],
         ['Condição da cobertura', 'Sentinel-2, série de 12 meses (10 m)', 'NDVI na seca e nas águas, por pixel; comparação com 3 anos antes'],

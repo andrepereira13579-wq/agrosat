@@ -26,13 +26,19 @@
   const cacheIO = new Map();
   async function lulcAlternativo(colK, ano) {
     const f = farm(), b = bboxOf(f.polys), cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2;
-    // 1º TerraClass (oficial, INPE/Embrapa, desde 2008); 2º Esri/IO 10 m (global, 2017 em diante)
+    // 1º TerraClass (oficial, INPE/Embrapa, desde 2008); 2º PRODES Brasil (INPE, todos os biomas) para anos antigos; 3º Esri/IO 10 m (global, 2017 em diante)
     let erroTC = null;
     if (window.TERRACLASS) {
       try { return await window.TERRACLASS(ano); }
       catch (e) { erroTC = e; console.warn('TerraClass', e.message); }
     }
-    if (ano < 2017) throw new Error('MapBiomas fora do ar (downloads suspensos) e ' + (erroTC ? erroTC.message : 'não há outra base de uso do solo antes de 2017'));
+    // 2º PRODES Brasil (INPE, todos os biomas, desde 2000): para anos antigos, quando o TerraClass não cobre a área
+    let erroPR = null;
+    if (ano < 2017 && window.PRODES_BR) {
+      try { return await window.PRODES_BR(ano); }
+      catch (e) { erroPR = e; console.warn('PRODES Brasil', e.message); }
+    }
+    if (ano < 2017) throw new Error('MapBiomas fora do ar (downloads suspensos); ' + ([erroTC && ('TerraClass: ' + erroTC.message), erroPR && ('PRODES Brasil: ' + erroPR.message)].filter(Boolean).join('; ') || 'não há outra base de uso do solo antes de 2017'));
     const k = `${f.id}|${ano}`; if (cacheIO.has(k)) return cacheIO.get(k);
     let cands = [], a;
     for (a = Math.min(ano, new Date().getFullYear()); a >= 2017 && !cands.length; a--) {
