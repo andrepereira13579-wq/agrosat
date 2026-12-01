@@ -23,4 +23,5 @@ Auditoria completa (Fase 1): documento "AgroSat — Fase 1: Auditoria do reposit
 | 1. Auditoria | concluída 22/11 | sem mudança de código |
 | 2. Backup e branch | concluída 22/11 | esta branch; ponto de backup `a41c374` |
 | 3. Banco e segurança | concluída 01/12 | projeto Supabase `agrosat` (ref `ywlwdfvlilsgcxsaftkp`, São Paulo, conta andrespzoot@gmail.com); migrations 1–4 aplicadas; teste de isolamento 18/18 OK e desfeito; avisos restantes do verificador são intencionais (funções das regras de acesso, só para usuário logado, respondem só sobre ele mesmo) |
-| 4–12 | — | |
+| 4. Usuários | em andamento 01/12 | `conta.js` + `lib/supabase.js` (supabase-js 2.120.0): entrar, criar conta (com aceite dos termos), recuperar e trocar senha, criação da organização com teste grátis, aviso de licença e menu da conta. Testado no navegador com servidor simulado (13/13). Falta no painel do Supabase: URL do site e redirecionamentos; e-mail próprio (SMTP) para clientes |
+| 5–12 | — | |
