@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[TESTE] AgroSat — Monitoramento de fazendas por satélite</title>
+<link rel="stylesheet" href="../lib/leaflet.css">
+<link rel="stylesheet" href="../lib/maplibre-gl.css">
+<link rel="stylesheet" href="style.css?v=202612011500">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0d1510">
+<link rel="apple-touch-icon" href="icone-192.png">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">◢</span> AgroSat <small>pasto e lavoura por satélite</small></div>
+  <div class="farmbar">
+    <select id="farmSelect" aria-label="Fazenda"></select>
+    <button id="btnLoc" class="btn ghost icon" title="Abrir fazenda por localização">📍</button>
+    <button id="btnAddFarm" class="btn ghost">+ Fazenda</button>
+    <button id="btnDelFarm" class="btn ghost icon" title="Excluir fazenda">🗑</button>
+    <button id="btnConf" class="btn ghost icon" title="Configurações">⚙</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="mapwrap">
+    <div id="map"></div>
+    <div class="layerbar" id="layerbar" hidden>
+      <div class="seg" id="layerSeg">
+        <button data-layer="rgb">Real</button>
+        <button data-layer="ndvi" class="on">NDVI</button>
+        <button data-layer="ndre">NDRE</button>
+        <button data-layer="zonas">Atenção</button>
+      </div>
+      <label class="opac">Opacidade <input type="range" id="opacity" min="0" max="100" value="90"></label>
+      <button class="btn ghost sm" id="btnSuave" title="Alternar entre imagem suavizada e pixels de 10 m">Suave</button>
+    </div>
+    <div class="legend" id="legend" hidden></div>
+    <div class="busy" id="busy" hidden><div class="spin"></div><span id="busyText">Processando…</span></div>
+  </section>
+
+  <section class="panel">
+    <div class="empty" id="emptyState">
+      <h2>Comece cadastrando uma fazenda</h2>
+      <p>Informe o <b>código do CAR</b>, toque no mapa sobre a fazenda ou envie o perímetro em <b>KML</b>, <b>KMZ</b>, <b>GeoJSON</b> ou <b>Shapefile (.zip)</b>. O app busca as imagens Sentinel‑2 (10 m, a cada ~5 dias) e calcula o NDVI só dentro da área.</p>
+      <div class="locbox">
+        <b>📍 Abrir por localização</b>
+        <p class="hint">Cole o link do Google Maps, a localização recebida no WhatsApp ou as coordenadas. O app acha o imóvel no CAR e faz todas as consultas.</p>
+        <div class="locrow"><input id="locInput2" placeholder="Ex.: -3.7345, -46.0605 ou link do Maps"><button class="btn" id="locGo2">Buscar</button></div>
+        <button class="btn ghost full" id="locGps2">🎯 Usar minha localização (GPS)</button>
+      </div>
+      <button class="btn" id="btnAddFarm2">+ Cadastrar fazenda</button>
+      <div class="kmls" id="kmlsVazio"></div>
+    </div>
+
+    <div id="farmPanel" hidden>
+      <div class="farmhead">
+        <h2 id="farmName">—</h2>
+        <span class="chip" id="farmArea">— ha</span>
+      </div>
+      <div class="farmsub"><span id="farmCar"></span></div>
+      <div class="acoes"><button class="btn sm" id="btnFS">📑 Relatório completo</button><button class="btn ghost sm" id="btnReport">📄 Resumo</button><button class="btn ghost sm" id="btnKML">⬇ KML</button><button class="btn ghost sm" id="btnMemo">📐 Memorial</button><button class="btn ghost sm" id="btn3D">🏔 3D</button><button class="btn ghost sm" id="btnImg">🖼 Imagem</button><button class="btn sm wz" id="btnWhats">💬 WhatsApp</button></div>
+      <nav class="tabs" id="tabs">
+        <button data-tab="imagens" class="on">Imagens</button>
+        <button data-tab="serie">Histórico</button>
+        <button data-tab="comparar">Comparar</button>
+        <button data-tab="situacao">Situação</button>
+        <button data-tab="clima">Clima</button>
+        <button data-tab="uso">Uso do solo</button>
+        <button data-tab="terreno">Terreno</button>
+        <button data-tab="lotacao">Lotação</button>
+      </nav>
+
+      <div class="tab" id="tab-imagens">
+        <label class="slider">Satélite
+          <select id="fonteImg">
+            <option value="s2">Sentinel‑2 · 10 m · NDVI e NDRE · desde 2017</option>
+            <option value="ls">Landsat 5/7/8/9 · 30 m · NDVI · desde 1984</option>
+            <option value="cb">CBERS‑4A (INPE) · 2 m · só cor real</option>
+          </select></label>
+        <div class="row">
+          <label>De <input type="date" id="dFrom"></label>
+          <label>Até <input type="date" id="dTo"></label>
+        </div>
+        <label class="slider">Nuvens na cena até <b id="cloudVal">30</b>%
+          <input type="range" id="cloudMax" min="0" max="100" value="30"></label>
+        <button class="btn full" id="btnSearch">Buscar imagens</button>
+        <button class="btn ghost full" id="btnLimpa">✨ Imagem limpa (sem nuvem e sombra, últimos 90 dias)</button>
+        <p class="hint" id="searchInfo"></p>
+        <div class="scenes" id="scenes"></div>
+        <div class="stats" id="stats" hidden></div>
+      </div>
+
+      <div class="tab" id="tab-serie" hidden>
+        <label class="slider">Satélite
+          <select id="fonteSerie">
+            <option value="s2">Sentinel‑2 · 10 m · desde 2017</option>
+            <option value="ls">Landsat · 30 m · histórico desde 1984</option>
+          </select></label>
+        <div class="row">
+          <label>Período
+            <select id="serieMeses">
+              <option value="6">6 meses</option>
+              <option value="12" selected>12 meses</option>
+              <option value="24">24 meses</option>
+              <option value="36">36 meses</option>
+              <option value="60">5 anos</option>
+              <option value="120">10 anos</option>
+              <option value="240">20 anos</option>
+              <option value="480">40 anos (só Landsat)</option>
+            </select></label>
+          <label>Nuvens até
+            <select id="serieNuvem">
+              <option value="40">40%</option>
+              <option value="60" selected>60%</option>
+              <option value="80">80%</option>
+            </select></label>
+        </div>
+        <button class="btn full" id="btnSerie">Gerar histórico de NDVI</button>
+        <p class="hint">Cada ponto é a média de NDVI e NDRE dentro do perímetro, sem os pixels de nuvem e sombra. Toque num ponto para abrir a imagem.</p>
+        <div class="chartbox"><canvas id="chart"></canvas></div>
+        <div class="seriesum" id="serieSum"></div>
+      </div>
+
+      <div class="tab" id="tab-comparar" hidden>
+        <p class="hint">Busque as imagens na aba Imagens e escolha duas datas. O mapa mostra onde o NDVI subiu (verde) ou caiu (vermelho).</p>
+        <div class="row">
+          <label>Antes <select id="cmpA"></select></label>
+          <label>Depois <select id="cmpB"></select></label>
+        </div>
+        <button class="btn full" id="btnCompare">Comparar datas</button>
+        <div class="stats" id="cmpStats" hidden></div>
+      </div>
+      <div class="tab" id="tab-clima" hidden>
+        <div class="row">
+          <label>Período
+            <select id="clPer">
+              <option value="7">Últimos 7 dias</option>
+              <option value="15">Últimos 15 dias</option>
+              <option value="30" selected>Últimos 30 dias</option>
+              <option value="60">Últimos 60 dias</option>
+              <option value="90">Últimos 90 dias</option>
+              <option value="365">Últimos 12 meses</option>
+              <option value="custom">Personalizado</option>
+            </select></label>
+          <label>Soma térmica, base
+            <select id="clBase"><option value="10">10 °C</option><option value="15" selected>15 °C (capins tropicais)</option></select></label>
+        </div>
+        <div class="row" id="clCustom" hidden>
+          <label>De <input type="date" id="clIni"></label>
+          <label>Até <input type="date" id="clFim"></label>
+        </div>
+        <button class="btn full" id="clBtn">Atualizar clima</button>
+        <div id="clResumo" class="stats" style="margin-top:10px"></div>
+        <h4 class="ttl">Chuva</h4>
+        <div class="chartbox"><canvas id="clChart1"></canvas></div>
+        <h4 class="ttl">Soma térmica e temperatura</h4>
+        <div class="chartbox"><canvas id="clChart2"></canvas></div>
+        <div id="clPrev"></div>
+        <p class="hint">Dados: Open‑Meteo (modelos meteorológicos e reanálise ERA5), no centro da fazenda. Soma térmica = Σ máx(0, (Tmáx+Tmín)/2 − Tbase).</p>
+      </div>
+      <div class="tab" id="tab-uso" hidden>
+        <p class="hint">Mapa de uso e cobertura do solo do MapBiomas (pasto, lavoura, vegetação nativa, água…) dentro da fazenda, por ano e por divisão.</p>
+        <div class="row">
+          <label>Coleção <select id="mbCol"><option value="m10">10 m · 2017 a 2025</option><option value="m30">30 m · 1985 a 2024</option></select></label>
+          <label>Ano <select id="mbAno"></select></label>
+        </div>
+        <button class="btn full" id="mbBtn">Ver uso do solo</button>
+        <button class="btn ghost full" id="mb2008" hidden>Mudanças desde 2008 (Código Florestal)</button>
+        <div class="stats" id="mbRes" hidden></div>
+        <h4 style="margin:14px 0 4px">Condição da cobertura (Sentinel-2)</h4>
+        <p class="hint">Separa mata, pasto formado, pasto degradado, juquira/pasto sujo, juquira que avançou sobre pasto, solo exposto e água, pelo comportamento da vegetação nas águas e na seca dos últimos 12 meses. Leva de 30 s a 2 min.</p>
+        <button class="btn full" id="cobBtn">🔍 Classificar cobertura da fazenda</button>
+        <div class="stats" id="cobRes" hidden></div>
+      </div>
+      <div class="tab" id="tab-terreno" hidden>
+        <p class="hint">Declividade e altitude da fazenda, a partir do relevo de satélite (SRTM). Classes de relevo da Embrapa, áreas acima de 45° e média por divisão.</p>
+        <button class="btn full" id="tdBtn">Calcular declividade</button>
+        <div class="stats" id="tdRes" hidden></div>
+      </div>
+      <div class="tab" id="tab-lotacao" hidden>
+        <p class="hint">Quantas cabeças a fazenda sustenta (UA/ha) e o balanço de capim mês a mês. Usa a condição do pasto vista pelo satélite em cada piquete e a chuva de 35 anos da fazenda.</p>
+        <div id="lotForm">
+          <div class="row"><label>Capim predominante<select id="lotCapim"></select></label><label>Adubação<select id="lotAdub"></select></label></div>
+          <div class="row"><label>Sistema<select id="lotSistema"></select></label><label>Cenário de chuva<select id="lotCenario"></select></label></div>
+          <h4 style="margin:12px 0 4px">Rebanho atual</h4>
+          <div class="lotcat lotcab"><span></span><small>Cabeças</small><small>Peso médio (kg)</small></div>
+          <div id="lotRebanho"></div>
+        </div>
+        <button class="btn full" id="lotBtn">Calcular capacidade e balanço</button>
+        <div class="stats" id="lotRes" hidden></div>
+      </div>
+      <div class="tab" id="tab-situacao" hidden>
+        <p class="hint">Cruza a fazenda com CAR, SIGEF/INCRA, embargos do IBAMA, desmatamento PRODES, terras indígenas, unidades de conservação, quilombolas, assentamentos, focos de queimada do INPE (área + 5 km ao redor), crédito rural registrado no Banco Central e clima.</p>
+        <button class="btn full" id="btnDiag">Verificar situação da fazenda</button>
+        <div id="diagBox" class="diag"></div>
+        <h4 style="margin:16px 0 4px">Entorno, água e infraestrutura</h4>
+        <p class="hint">Mineração (ANM), florestas públicas, sítios arqueológicos (IPHAN), usinas solares, hidrelétricas e termelétricas, linhas de transmissão e subestações (ANEEL), outorgas, pivôs e barragens (ANA), rios, nascentes e APP, linhas de energia e pistas de pouso (OpenStreetMap), faixa de fronteira e rebanho do município (IBGE). Links das certidões no fim.</p>
+        <button class="btn ghost full" id="btnEntorno">🏗 Consultar entorno e infraestrutura</button>
+        <div id="entRes" class="diag" hidden></div>
+        <p class="hint">Dados públicos consultados na hora. Não substituem certidões oficiais.</p>
+      </div>
+    </div>
+    <footer class="foot">Imagens: Copernicus Sentinel‑2 (ESA), via catálogo Earth Search (AWS). Mapa base: Esri World Imagery. · versão 202612011500 · TESTE (beta)</footer>
+  </section>
+</main>
+
+<div class="modal" id="farmModal" hidden>
+  <form class="card" id="farmForm">
+    <h3>Nova fazenda</h3>
+    <label>Nome da fazenda <input id="fmName" required placeholder="Ex.: Fazenda Boa Vista"></label>
+    <div class="row">
+      <label style="flex:2">Cliente <input id="fmOwner" placeholder="Opcional"></label>
+      <label style="flex:1">Estado <select id="fmUF"></select></label>
+    </div>
+    <nav class="tabs mini" id="fmMode">
+      <button type="button" data-m="car" class="on">Código CAR</button>
+      <button type="button" data-m="pino">Tocar no mapa</button>
+      <button type="button" data-m="arq">Arquivo</button>
+    </nav>
+    <label data-for="car">Código do CAR <input id="fmCar" placeholder="MA-2110005-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"></label>
+    <p data-for="pino" class="hint" hidden>Depois de salvar, toque no mapa em cima da fazenda. O app acha o CAR daquele ponto e usa o perímetro dele.</p>
+    <label class="file" data-for="arq" hidden>Perímetro (KML, KMZ, GeoJSON ou SHP .zip)
+      <input type="file" id="fmFile" accept=".kml,.kmz,.geojson,.json,.zip"></label>
+    <div data-for="arq" hidden class="kmls" id="kmlsModal"></div>
+    <p class="err" id="fmErr"></p>
+    <div class="actions">
+      <button type="button" class="btn ghost" id="fmCancel">Cancelar</button>
+      <button type="submit" class="btn" id="fmSave">Salvar</button>
+    </div>
+  </form>
+</div>
+
+<div class="modal" id="locModal" hidden>
+  <div class="card">
+    <h3>📍 Abrir fazenda por localização</h3>
+    <p class="hint">Cole um link do Google Maps, a localização compartilhada no WhatsApp ou coordenadas (ex.: <b>-3.7345, -46.0605</b> ou <b>3°44'04"S 46°03'38"W</b>).</p>
+    <textarea id="locInput" rows="3" placeholder="Cole aqui"></textarea>
+    <p class="err" id="locErr"></p>
+    <button class="btn ghost" id="locGps">🎯 Usar minha localização (GPS)</button>
+    <div class="actions">
+      <button class="btn ghost" id="locCancel">Cancelar</button>
+      <button class="btn" id="locGo">Buscar imóvel</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="wzModal" hidden>
+  <div class="card">
+    <h3>💬 Enviar pelo WhatsApp</h3>
+    <label>Número do cliente (opcional, com DDD) <input id="wzNumero" inputmode="tel" placeholder="Ex.: 98 99999-9999 — em branco: você escolhe o contato"></label>
+    <label>Mensagem (pode editar)<textarea id="wzTexto" rows="12"></textarea></label>
+    <p class="hint">Rode antes as abas Imagens, Situação e Clima para a mensagem sair completa. O link abre a mesma fazenda no AgroSat, com perímetro e divisões.</p>
+    <div class="actions">
+      <button class="btn ghost" id="wzCancel">Fechar</button>
+      <button class="btn ghost" id="wzCopiar">Copiar</button>
+      <button class="btn wz" id="wzEnviar">Abrir no WhatsApp</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="imgModal" hidden>
+  <div class="card" style="max-width:720px">
+    <h3>🖼 Imagem do mapa</h3>
+    <img id="imgPrev" alt="Imagem gerada" style="width:100%;border-radius:8px;border:1px solid var(--line)">
+    <p class="hint">A imagem mostra a camada que está aberta no mapa (NDVI, cor real, uso do solo ou declividade). Troque a camada e gere de novo para outra.</p>
+    <div class="actions">
+      <button class="btn ghost" id="imgFechar">Fechar</button>
+      <button class="btn ghost" id="imgShare" hidden>Compartilhar</button>
+      <button class="btn" id="imgBaixar">Baixar PNG</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="confirmModal" hidden>
+  <div class="card">
+    <h3 id="cfTitle">Confirmar</h3>
+    <p id="cfText"></p>
+    <div class="actions">
+      <button class="btn ghost" id="cfNo">Cancelar</button>
+      <button class="btn danger" id="cfYes">Excluir</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="confModal" hidden>
+  <form class="card" id="confForm">
+    <h3>Configurações</h3>
+    <label>Endereço do servidor-ponte <input id="cfProxy" placeholder="https://agrosat-ponte.SEU-USUARIO.workers.dev"></label>
+    <p class="hint" id="cfProxyMsg"></p>
+    <p><button type="button" class="btn" onclick="atualizarPonte()">🔄 Atualizar código da ponte</button></p>
+    <label>Seu nome (aparece no relatório) <input id="cfNome" placeholder="Ex.: André Silva Pereira"></label>
+    <label>Empresa <input id="cfEmp" placeholder="Ex.: André Zootec"></label>
+    <label>Contato <input id="cfCont" placeholder="Telefone, e-mail ou Instagram"></label>
+    <div class="actions">
+      <button type="button" class="btn ghost" id="cfTest">Testar ponte</button>
+      <button type="button" class="btn ghost" id="cfCancel">Fechar</button>
+      <button type="submit" class="btn">Salvar</button>
+    </div>
+  </form>
+</div>
+
+<div class="modal" id="pickModal" hidden>
+  <div class="card">
+    <h3>Qual destes imóveis?</h3>
+    <div id="pickList" class="scenes"></div>
+    <div class="actions"><button class="btn ghost" id="pickCancel">Cancelar</button></div>
+  </div>
+</div>
+
+<div class="pinbar" id="pinbar" hidden>👆 Toque no mapa em cima da fazenda <button class="btn ghost sm" id="pinCancel">Cancelar</button></div>
+<div class="m3d" id="m3d" hidden>
+  <div id="map3d"></div>
+  <div class="top3d">
+    <b id="t3dNome">3D</b>
+    <span id="t3dAlt" class="alt3d">Calculando altitude…</span>
+    <button class="btn ghost sm" id="c3d">✕ Fechar</button>
+  </div>
+  <div class="bar3d">
+    <label>Relevo ×<b id="exV">4</b> <input type="range" id="ex3d" min="1" max="10" step="0.5" value="4"></label>
+    <label class="chk"><input type="checkbox" id="nd3d" checked> NDVI</label>
+    <label class="chk"><input type="checkbox" id="dv3d" checked> Divisões</label>
+    <select id="fd3d"></select>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="../lib/leaflet.js"></script>
+<script src="../lib/geotiff.js"></script>
+<script src="../lib/proj4.js"></script>
+<script src="../lib/chart.umd.js"></script>
+<script src="../lib/togeojson.umd.js"></script>
+<script src="../lib/jszip.min.js"></script>
+<script src="../lib/shp.min.js"></script>
+<script src="../lib/turf.min.js"></script>
+<script src="config.js?v=202612011500"></script>
+<script src="app.js?v=202612011500"></script>
+<script src="dados.js?v=202612011500"></script>
+<script src="credito.js?v=202612011500"></script>
+<script src="integracao.js?v=202612011500"></script>
+<script src="extras.js?v=202612011500"></script>
+<script src="kmls.js?v=202612011500"></script>
+<script src="../lib/maplibre-gl.js"></script>
+<script src="tresd.js?v=202612011500"></script>
+<script src="local.js?v=202612011500"></script>
+<script src="whats.js?v=202612011500"></script>
+<script src="camadas.js?v=202612011500"></script>
+<script src="mapbiomas.js?v=202612011500"></script>
+<script src="terreno.js?v=202612011500"></script>
+<script src="imagem.js?v=202612011500"></script>
+<script src="consultas2.js?v=202612011500"></script>
+<script src="terraclass.js?v=202612011500"></script>
+<script src="alternativas.js?v=202612011500"></script>
+<script src="limpa.js?v=202612011500"></script>
+<script src="cobertura.js?v=202612011500"></script>
+<script src="entorno.js?v=202612011500"></script>
+<script src="lotacao.js?v=202612011500"></script>
+<script src="pdf.js?v=202612011500"></script>
+<script src="aptidao.js?v=202612011500"></script>
+<script src="farmscan.js?v=202612011500"></script>
+<script src="ponte-atualizar.js?v=202612011500"></script>
+<script src="supabase.js"></script>
+<script src="conta.js?v=202612011500"></script>
+</body>
+</html>
