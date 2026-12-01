@@ -210,11 +210,41 @@ async function soloNoPonto(lon, lat) {
 }
 
 // ---------- Climatologia (Open-Meteo, reanálise ERA5, desde 1991) ----------
+// Open-Meteo (histórico): o pedido de 35 anos é "pesado" para o limite por minuto do serviço grátis.
+// Quando estoura, o servidor responde 429 sem liberar o navegador, e o iPhone mostra só "Load failed".
+// Por isso: guarda o resultado do dia, tenta de novo com espera e, por fim, passa pelo servidor-ponte.
+const climaDia = new Map();
+async function jsonOpenMeteo(u) {
+  const chave = 'agrosat.om.' + u.replace(/^https?:\/\/[^?]+\?/, '');
+  try { const c = JSON.parse(localStorage.getItem(chave) || 'null'); if (c && c.dia === isoDay(new Date())) return c.j; } catch (e) { }
+  const esperas = [0, 15000, 45000];
+  let ultimo = null;
+  for (let i = 0; i < esperas.length; i++) {
+    if (esperas[i]) await new Promise(r => setTimeout(r, esperas[i]));
+    try {
+      const r = await fetch(u);
+      if (r.ok) { const j = await r.json(); guardar(chave, j); return j; }
+      ultimo = new Error(`clima histórico respondeu ${r.status}${r.status === 429 ? ' (limite de consultas do Open-Meteo; tente em 1 minuto)' : ''}`);
+      if (r.status !== 429 && r.status < 500) break;
+    } catch (e) { ultimo = e; }
+    // segunda via: servidor-ponte (outro endereço de saída)
+    if (typeof CONF !== 'undefined' && CONF.proxy) {
+      try { const r = await fetch(`${CONF.proxy}/?url=${encodeURIComponent(u)}`); if (r.ok) { const j = await r.json(); guardar(chave, j); return j; } } catch (e) { }
+    }
+  }
+  throw new Error(/load failed|failed to fetch|networkerror/i.test(String(ultimo && ultimo.message)) ? 'o serviço de clima histórico (Open-Meteo) recusou ou não respondeu; costuma ser o limite de consultas por minuto, tente de novo em 1 minuto' : (ultimo ? ultimo.message : 'clima histórico indisponível'));
+  function guardar(k, j) {
+    try {
+      for (let n = 0; n < localStorage.length; n++) { const kk = localStorage.key(n); if (kk && kk.startsWith('agrosat.om.') && kk !== k) localStorage.removeItem(kk); }
+      localStorage.setItem(k, JSON.stringify({ dia: isoDay(new Date()), j }));
+    } catch (e) { }
+  }
+}
 async function climatologia(lon, lat) {
   const fim = isoDay(new Date(Date.now() - 6 * 864e5));
   const u = `https://archive-api.open-meteo.com/v1/archive?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&start_date=1991-01-01&end_date=${fim}&daily=temperature_2m_max,temperature_2m_min,temperature_2m_mean,precipitation_sum&timezone=America%2FSao_Paulo`;
-  const r = await fetch(u); if (!r.ok) throw new Error(`clima histórico respondeu ${r.status}`);
-  const d = (await r.json()).daily, T = d.time, P = d.precipitation_sum;
+  if (!climaDia.has(u)) { const p = jsonOpenMeteo(u); climaDia.set(u, p); p.catch(() => climaDia.delete(u)); }
+  const d = (await climaDia.get(u)).daily, T = d.time, P = d.precipitation_sum;
   const anoFim = +fim.slice(0, 4), anosCompletos = [];
   for (let a = 1991; a < anoFim; a++) anosCompletos.push(a);
   const tot = {}, tmx = Array.from({ length: 12 }, () => []), tmn = Array.from({ length: 12 }, () => []), tme = Array.from({ length: 12 }, () => []);

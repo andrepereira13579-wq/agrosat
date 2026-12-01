@@ -15,10 +15,10 @@
     36: ['Lavoura perene', '#d082de', 'agr'], 46: ['Café', '#d68fe2', 'agr'], 47: ['Citrus', '#9932cc', 'agr'], 35: ['Dendê', '#9065d0', 'agr'], 48: ['Outras lavouras perenes', '#e6ccff', 'agr'],
     9: ['Silvicultura', '#7a5900', 'sil'], 21: ['Mosaico de usos', '#ffefc3', 'mos'], 22: ['Área não vegetada', '#d4271e', 'nv'], 23: ['Praia, duna e areal', '#ffa07a', 'nv'],
     24: ['Área urbanizada', '#d4271e', 'nv'], 30: ['Mineração', '#9c0027', 'nv'], 75: ['Usina fotovoltaica', '#c12100', 'nv'], 25: ['Outra área não vegetada', '#db4d4f', 'nv'],
-    101: ['Vegetação secundária (juquira/capoeira)', '#8fc46b', 'nat'], 102: ['Pastagem arbustiva (pasto sujo)', '#c8a94a', 'pas'], 103: ['Desmatamento no ano', '#ff2d2d', 'nv'],
+    101: ['Vegetação secundária (juquira/capoeira)', '#8fc46b', 'nat'], 102: ['Pastagem arbustiva (pasto sujo)', '#c8a94a', 'pas'], 103: ['Desmatamento no ano', '#ff2d2d', 'nv'], 104: ['Vegetação suprimida até o ano (PRODES)', '#e3a35c', 'conv'],
     26: ['Corpo d\'água', '#2532e4', 'agu'], 33: ['Rio, lago e oceano', '#2532e4', 'agu'], 31: ['Aquicultura', '#091077', 'agu'], 27: ['Não observado', '#ffffff', 'nv'],
   };
-  const GRUPO = { nat: ['Vegetação nativa', '#1f8d49'], pas: ['Pastagem', '#edde8e'], agr: ['Agricultura', '#e974ed'], sil: ['Silvicultura', '#7a5900'], mos: ['Mosaico de usos', '#ffefc3'], nv: ['Não vegetada', '#db4d4f'], agu: ['Água', '#2532e4'] };
+  const GRUPO = { nat: ['Vegetação nativa', '#1f8d49'], pas: ['Pastagem', '#edde8e'], agr: ['Agricultura', '#e974ed'], sil: ['Silvicultura', '#7a5900'], mos: ['Mosaico de usos', '#ffefc3'], nv: ['Não vegetada', '#db4d4f'], agu: ['Água', '#2532e4'], conv: ['Área aberta (uso antrópico)', '#e3a35c'] };
   const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   const cache = new Map();
   let mbFora = false;   // MapBiomas recusou (downloads suspensos): não insiste nesta sessão
@@ -107,7 +107,11 @@
     const fim = COL.m30.anos[1];
     $('mb2008').disabled = true; busy(true, `Comparando 2008 com ${fim}…`);
     try {
-      const [a, b] = await Promise.all([ler('m30', 2008), ler('m30', fim)]);
+      let [a, b] = await Promise.all([ler('m30', 2008), ler('m30', fim)]);
+      // bases substitutas diferentes (grades diferentes): compara as duas pontas na mesma base, o PRODES Brasil
+      if ((a.fonte === 'prodes' || a.g.W !== b.g.W || a.g.H !== b.g.H) && window.PRODES_BR) {
+        [a, b] = await Promise.all([window.PRODES_BR(2008), window.PRODES_BR(fim)]);
+      }
       const R = resumo(a), nat = v => (CL[v] || [, , ''])[2] === 'nat';
       let nat08 = 0, natHoje = 0, perdida = 0, ganho = 0; const dest = new Uint8Array(a.cod.length);
       for (let i = 0; i < a.cod.length; i++) {
@@ -126,7 +130,7 @@
           <div class="kpi"><b>${fmt(h(natHoje), 1)} ha</b><span>nativa em ${fim}</span></div>
           <div class="kpi"><b>${fmt(h(perdida), 1)} ha</b><span>nativa convertida</span></div>
         </div>
-        <p class="hint">${perdida > 0 ? `Em vermelho no mapa: áreas que eram vegetação nativa em 2008 e hoje têm outro uso. Supressão depois de 2008 sem autorização pode gerar passivo ambiental; confira com o PRODES (aba Situação) e com as autorizações do órgão ambiental.` : 'Nenhuma conversão de vegetação nativa detectada depois de 2008.'} ${ganho > 0 ? `Regeneração detectada: ${fmt(h(ganho), 1)} ha.` : ''} Fonte: MapBiomas Coleção 10 (30 m).</p>`;
+        <p class="hint">${perdida > 0 ? `Em vermelho no mapa: áreas que eram vegetação nativa em 2008 e hoje têm outro uso. Supressão depois de 2008 sem autorização pode gerar passivo ambiental; confira com o PRODES (aba Situação) e com as autorizações do órgão ambiental.` : 'Nenhuma conversão de vegetação nativa detectada depois de 2008.'} ${ganho > 0 ? `Regeneração detectada: ${fmt(h(ganho), 1)} ha.` : ''} Fonte: ${a.alt ? esc(a.c.cit) : 'MapBiomas Coleção 10 (30 m)'}.</p>`;
       S.usoSolo = Object.assign(S.usoSolo || {}, { desde2008: { nat08: h(nat08), natHoje: h(natHoje), perdida: h(perdida), fim } });
     } catch (e) { console.error(e); toast('Não consegui comparar: ' + e.message, 6000); }
     finally { $('mb2008').disabled = false; busy(false); }
