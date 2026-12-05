@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>AgroSat · Licenças</title>
+<link rel="icon" href="icone-192.png">
+<style>
+:root{--bg:#0f1712;--card:#16211a;--card2:#1c2a21;--line:#2a3a2f;--tx:#e8efe9;--mut:#9db0a2;--ok:#3ecf72;--warn:#f2c14e;--bad:#ef5b5b;--info:#5aa9e6;--acc:#3ecf72}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+header{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+header b{font-size:17px}header .logo{color:var(--acc);font-size:20px}
+header .sp{flex:1}header small{color:var(--mut)}
+nav{display:flex;gap:6px;padding:10px 16px;overflow:auto;border-bottom:1px solid var(--line)}
+nav button{background:none;border:1px solid var(--line);color:var(--mut);padding:7px 12px;border-radius:999px;cursor:pointer;white-space:nowrap;font:inherit}
+nav button.on{background:var(--acc);color:#05210f;border-color:var(--acc);font-weight:600}
+main{padding:16px;max-width:1200px;margin:auto}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.kpi .v{font-size:24px;font-weight:700}.kpi .l{color:var(--mut);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:16px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:600;font-size:12.5px}
+tr.cl{cursor:pointer}tr.cl:hover{background:var(--card2)}
+.st{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600}
+.st.ativa{background:#1f4d2e;color:#8ef0b0}.st.teste{background:#1d3a52;color:#9fd0ff}.st.pendente{background:#4d3f17;color:#ffd98a}
+.st.suspensa{background:#4d2a17;color:#ffb38a}.st.expirada{background:#4d1d1d;color:#ff9c9c}.st.cancelada{background:#333;color:#bbb}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select,textarea{background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit}
+input[type=checkbox]{width:auto}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.btn{background:var(--card2);border:1px solid var(--line);color:var(--tx);padding:8px 12px;border-radius:8px;cursor:pointer;font:inherit}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#05210f;font-weight:600}
+.btn.r{border-color:#7a3434;color:#ff9c9c}.btn.w{border-color:#7a6434;color:#ffd98a}
+.btn:disabled{opacity:.5}
+.mut{color:var(--mut)}.small{font-size:12.5px}
+.bar{height:10px;background:var(--acc);border-radius:5px}
+#drawer{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;z-index:20}
+#drawer .pane{position:absolute;right:0;top:0;bottom:0;width:min(560px,100%);background:var(--bg);border-left:1px solid var(--line);overflow:auto;padding:16px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);padding:10px 16px;border-radius:10px;display:none;z-index:30;max-width:90%}
+#toast.err{border-color:var(--bad);color:#ffb0b0}
+.login{max-width:360px;margin:60px auto}
+.hist{border-left:2px solid var(--line);padding-left:10px;margin:6px 0}
+@media (max-width:700px){.hide-m{display:none}th,td{padding:7px 4px}}
+</style>
+</head>
+<body>
+<header><span class="logo">◢</span><b>AgroSat · Licenças</b><span class="sp"></span><small id="quem"></small><button class="btn" id="sair" hidden>Sair</button></header>
+<nav id="abas" hidden>
+  <button data-a="painel" class="on">Painel</button><button data-a="clientes">Clientes</button>
+  <button data-a="pagamentos">Pagamentos</button><button data-a="planos">Planos</button><button data-a="config">Configurações</button>
+</nav>
+<main id="tela"></main>
+<div id="drawer"><div class="pane" id="det"></div></div>
+<div id="toast"></div>
+
+<script src="supabase.js"></script>
+<script src="config.js"></script>
+<script>
+'use strict';
+(function () {
+  const CFG = window.AGROSAT_SUPABASE;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const brl = v => v == null ? '—' : Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const dt = v => v ? new Date(v).toLocaleDateString('pt-BR') : '—';
+  const dth = v => v ? new Date(v).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+  const dias = v => v ? Math.ceil((new Date(v) - Date.now()) / 864e5) : null;
+  const SIT = { ativa: 'Ativa', teste: 'Em teste', pendente: 'Pendente de pagamento', suspensa: 'Suspensa', expirada: 'Expirada', cancelada: 'Cancelada' };
+  const st = s => `<span class="st ${esc(s)}">${esc(SIT[s] || s || 'sem licença')}</span>`;
+  const toast = (m, err) => { const t = $('toast'); t.textContent = m; t.className = err ? 'err' : ''; t.style.display = 'block'; clearTimeout(t._t); t._t = setTimeout(() => t.style.display = 'none', err ? 6000 : 3000); };
+  const erroTxt = e => { const m = (e && (e.message || e.error_description)) || String(e); return /apenas o administrador/.test(m) ? 'Esta conta não é administradora do AgroSat.' : /failed to fetch/i.test(m) ? 'Sem conexão com o servidor.' : m; };
+
+  if (!CFG || !window.supabase) { $('tela').innerHTML = '<p>Configuração do servidor ausente.</p>'; return; }
+  const sb = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, storageKey: 'agrosat.admin.auth' } });
+  const D = { clientes: [], planos: [], pags: [], cfg: {}, aba: 'painel' };
+
+  async function rpc(nome, args) { const { data, error } = await sb.rpc(nome, args); if (error) throw error; return data; }
+
+  // ------------------------------------------------------------------ login
+  function telaLogin(msg) {
+    $('abas').hidden = true; $('sair').hidden = true; $('quem').textContent = '';
+    $('tela').innerHTML = `<div class="login card"><h3>Entrar como administrador</h3>
+      <form id="lf" class="grid2" style="grid-template-columns:1fr">
+        <label>E-mail <input id="le" type="email" autocomplete="email" required></label>
+        <label>Senha <input id="ls" type="password" autocomplete="current-password" required></label>
+        <button class="btn p">Entrar</button>
+        <p class="mut small">${esc(msg || 'Só contas marcadas como administrador do AgroSat abrem este painel.')}</p>
+      </form></div>`;
+    $('lf').onsubmit = async ev => {
+      ev.preventDefault();
+      const { error } = await sb.auth.signInWithPassword({ email: $('le').value.trim(), password: $('ls').value });
+      if (error) return toast(/invalid/i.test(error.message) ? 'E-mail ou senha incorretos.' : erroTxt(error), true);
+      iniciar();
+    };
+  }
+
+  async function iniciar() {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) return telaLogin();
+    const { data: perfil } = await sb.from('profiles').select('is_platform_admin, full_name').eq('id', session.user.id).single();
+    if (!perfil || !perfil.is_platform_admin) { await sb.auth.signOut(); return telaLogin('Esta conta não é administradora do AgroSat.'); }
+    $('quem').textContent = session.user.email; $('sair').hidden = false; $('abas').hidden = false;
+    await carregar(); mostrar(D.aba);
+  }
+  $('sair').onclick = async () => { await sb.auth.signOut(); telaLogin(); };
+
+  async function carregar() {
+    try {
+      const [c, p, pg, cfg] = await Promise.all([
+        rpc('admin_clientes'),
+        sb.from('plans').select('*').order('sort_order'),
+        sb.from('payments').select('id, organization_id, license_id, amount, status, method, paid_at, period_start, period_end, notes, organizations(name)').order('paid_at', { ascending: false }).limit(2000),
+        sb.from('app_settings').select('*'),
+      ]);
+      if (p.error) throw p.error; if (pg.error) throw pg.error; if (cfg.error) throw cfg.error;
+      D.clientes = c || []; D.planos = p.data; D.pags = pg.data; D.cfg = Object.fromEntries(cfg.data.map(x => [x.key, x.value]));
+    } catch (e) { toast(erroTxt(e), true); }
+  }
+
+  document.querySelectorAll('#abas button').forEach(b => b.onclick = () => mostrar(b.dataset.a));
+  function mostrar(a) {
+    D.aba = a; document.querySelectorAll('#abas button').forEach(b => b.classList.toggle('on', b.dataset.a === a));
+    ({ painel, clientes, pagamentos, planos, config })[a]();
+  }
+
+  // ------------------------------------------------------------------ painel
+  function mensal(c) { return c.preco_mes != null ? +c.preco_mes : c.preco_ano != null ? c.preco_ano / 12 : null; }
+  function painel() {
+    const C = D.clientes, n = s => C.filter(c => c.situacao === s).length;
+    const ativas = C.filter(c => c.situacao === 'ativa');
+    const semPreco = ativas.filter(c => mensal(c) == null).length;
+    const mrr = ativas.reduce((s, c) => s + (mensal(c) || 0), 0);
+    const ini = new Date(); ini.setDate(1); ini.setHours(0, 0, 0, 0);
+    const mes = D.pags.filter(p => p.status === 'confirmado' && new Date(p.paid_at) >= ini).reduce((s, p) => s + +p.amount, 0);
+    const porPlano = {}; C.forEach(c => { if (c.situacao !== 'cancelada') porPlano[c.plano_nome || 'sem plano'] = (porPlano[c.plano_nome || 'sem plano'] || 0) + 1; });
+    const maxP = Math.max(1, ...Object.values(porPlano));
+    const prox = C.filter(c => ['ativa', 'teste'].includes(c.situacao) && c.vence && dias(c.vence) <= 30).sort((a, b) => new Date(a.vence) - new Date(b.vence));
+    $('tela').innerHTML = `
+      <div class="kpis">
+        <div class="kpi"><div class="v">${C.length}</div><div class="l">clientes</div></div>
+        <div class="kpi"><div class="v" style="color:var(--ok)">${n('ativa')}</div><div class="l">licenças ativas</div></div>
+        <div class="kpi"><div class="v" style="color:var(--info)">${n('teste')}</div><div class="l">em teste</div></div>
+        <div class="kpi"><div class="v" style="color:var(--warn)">${n('pendente')}</div><div class="l">pendentes de pagamento</div></div>
+        <div class="kpi"><div class="v" style="color:#ffb38a">${n('suspensa')}</div><div class="l">suspensas</div></div>
+        <div class="kpi"><div class="v" style="color:var(--bad)">${n('expirada')}</div><div class="l">vencidas</div></div>
+        <div class="kpi"><div class="v">${brl(mrr)}</div><div class="l">receita recorrente/mês${semPreco ? ` · ${semPreco} sem preço definido` : ''}</div></div>
+        <div class="kpi"><div class="v">${brl(mes)}</div><div class="l">recebido neste mês</div></div>
+      </div>
+      <div class="card"><h3>Próximos vencimentos (30 dias)</h3>
+        ${prox.length ? `<table><tr><th>Cliente</th><th>Plano</th><th>Situação</th><th>Vence</th></tr>
+          ${prox.map(c => `<tr class="cl" data-o="${c.organization_id}"><td>${esc(c.cliente)}</td><td>${esc(c.plano_nome)}</td><td>${st(c.situacao)}</td><td>${dt(c.vence)} <span class="mut small">(${dias(c.vence) < 0 ? 'venceu há ' + -dias(c.vence) : 'em ' + dias(c.vence)} dia(s))</span></td></tr>`).join('')}</table>`
+          : '<p class="mut">Nenhuma licença vence nos próximos 30 dias.</p>'}</div>
+      <div class="card"><h3>Clientes por plano</h3>
+        ${Object.entries(porPlano).map(([k, v]) => `<div class="row" style="margin:6px 0;flex-wrap:nowrap"><span style="width:110px;flex:none">${esc(k)}</span><div class="bar" style="width:${v / maxP * 60}%"></div><b>${v}</b></div>`).join('') || '<p class="mut">Sem clientes.</p>'}</div>`;
+    ligarLinhas();
+  }
+
+  // ------------------------------------------------------------------ clientes
+  function clientes() {
+    $('tela').innerHTML = `
+      <div class="row" style="margin-bottom:12px">
+        <input id="busca" placeholder="Buscar nome ou e-mail" style="flex:1;min-width:180px">
+        <select id="fsit"><option value="">Todas as situações</option>${Object.entries(SIT).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+        <button class="btn p" id="novo">+ Novo cliente</button>
+      </div><div class="card" style="padding:4px 8px"><table id="tcl"></table></div>`;
+    const pintar = () => {
+      const q = $('busca').value.trim().toLowerCase(), f = $('fsit').value;
+      const L = D.clientes.filter(c => (!f || c.situacao === f) && (!q || (c.cliente + ' ' + c.email + ' ' + (c.dono || '')).toLowerCase().includes(q)));
+      $('tcl').innerHTML = `<tr><th>Cliente</th><th>Plano</th><th>Situação</th><th>Vence</th><th class="hide-m">Uso</th><th class="hide-m">Pago</th></tr>` +
+        (L.map(c => `<tr class="cl" data-o="${c.organization_id}"><td><b>${esc(c.cliente)}</b><br><span class="mut small">${esc(c.dono || c.email)}${c.dono ? '' : ' · ainda sem conta'}</span></td>
+          <td>${esc(c.plano_nome || '—')}</td><td>${st(c.situacao)}</td><td>${c.vence ? dt(c.vence) : 'sem vencimento'}</td>
+          <td class="hide-m small">${c.fazendas}/${c.limite_fazendas ?? '∞'} prop. · ${c.usuarios}/${c.limite_usuarios ?? '∞'} us.</td>
+          <td class="hide-m small">${brl(c.total_pago)}</td></tr>`).join('') || '<tr><td colspan="6" class="mut">Nenhum cliente.</td></tr>');
+      ligarLinhas();
+    };
+    $('busca').oninput = pintar; $('fsit').onchange = pintar; $('novo').onclick = novoCliente; pintar();
+  }
+  function ligarLinhas() { document.querySelectorAll('tr.cl').forEach(tr => tr.onclick = () => detalhe(tr.dataset.o)); }
+
+  const opPlanos = sel => D.planos.map(p => `<option value="${p.code}"${p.code === sel ? ' selected' : ''}>${esc(p.name)}${p.active ? '' : ' (inativo)'}</option>`).join('');
+  const METODOS = ['pix', 'boleto', 'cartão', 'transferência', 'dinheiro', 'plataforma'];
+  const opMet = () => METODOS.map(m => `<option>${m}</option>`).join('');
+
+  function abrir(html) { $('det').innerHTML = `<div class="row" style="justify-content:flex-end"><button class="btn" id="fechar">✕ Fechar</button></div>` + html; $('drawer').style.display = 'block'; $('fechar').onclick = fechar; }
+  function fechar() { $('drawer').style.display = 'none'; }
+  $('drawer').onclick = e => { if (e.target.id === 'drawer') fechar(); };
+
+  function novoCliente() {
+    abrir(`<h3>Novo cliente</h3>
+      <p class="mut small">A licença fica pronta agora. Quando o cliente criar a conta no AgroSat com este e-mail, ele entra direto nesta licença.</p>
+      <div class="grid2">
+        <label>Nome do cliente <input id="nNome"></label>
+        <label>E-mail <input id="nMail" type="email"></label>
+        <label>Tipo <select id="nTipo"><option value="produtor">Produtor</option><option value="consultoria">Consultoria</option><option value="empresa">Empresa</option><option value="cooperativa">Cooperativa</option></select></label>
+        <label>Plano <select id="nPlano">${opPlanos('profissional')}</select></label>
+        <label>Situação <select id="nSit"><option value="ativa">Ativa (já pagou)</option><option value="teste">Em teste</option><option value="pendente">Pendente de pagamento</option></select></label>
+        <label>Duração <select id="nMeses"><option value="1">1 mês</option><option value="3">3 meses</option><option value="6">6 meses</option><option value="12">12 meses</option><option value="0">Sem vencimento</option></select></label>
+        <label>Valor recebido (R$) <input id="nValor" type="number" step="0.01" min="0" placeholder="opcional"></label>
+        <label>Forma de pagamento <select id="nMet">${opMet()}</select></label>
+      </div>
+      <label style="margin-top:10px">Observações <textarea id="nObs" rows="2"></textarea></label>
+      <p><button class="btn p" id="nOk">Criar cliente e licença</button></p>`);
+    $('nOk').onclick = async () => {
+      $('nOk').disabled = true;
+      try {
+        const org = await rpc('admin_criar_cliente', { p_nome: $('nNome').value, p_email: $('nMail').value, p_tipo: $('nTipo').value, p_plano: $('nPlano').value,
+          p_status: $('nSit').value, p_meses: +$('nMeses').value, p_valor: $('nValor').value ? +$('nValor').value : null, p_metodo: $('nMet').value, p_obs: $('nObs').value || null });
+        toast('Cliente criado.'); await carregar(); clientes(); detalhe(org);
+      } catch (e) { toast(erroTxt(e), true); $('nOk').disabled = false; }
+    };
+  }
+
+  function detalhe(orgId) {
+    const c = D.clientes.find(x => x.organization_id === orgId); if (!c) return;
+    const pags = D.pags.filter(p => p.organization_id === orgId);
+    const hist = (c.historico || []).slice().reverse();
+    abrir(`<h3 style="margin-bottom:2px">${esc(c.cliente)}</h3>
+      <p class="mut small" style="margin-top:0">${esc(c.tipo)} · ${esc(c.email)} · ${c.dono ? 'conta: ' + esc(c.dono) : 'cliente ainda não criou a conta'} · desde ${dt(c.criado)}</p>
+      <div class="card"><div class="row"><b>${esc(c.plano_nome || 'Sem licença')}</b> ${st(c.situacao)}
+        ${c.situacao !== c.situacao_gravada ? `<span class="mut small">(gravada como ${esc(SIT[c.situacao_gravada])}, venceu)</span>` : ''}</div>
+        <p class="small" style="margin:8px 0 0">Vence: <b>${c.vence ? dt(c.vence) : 'sem vencimento'}</b>${c.vence ? ` (${dias(c.vence) < 0 ? 'há ' + -dias(c.vence) + ' dias' : 'em ' + dias(c.vence) + ' dias'})` : ''} · tolerância ${c.tolerancia} dia(s)<br>
+        Uso: ${c.fazendas} de ${c.limite_fazendas ?? 'ilimitadas'} propriedades · ${c.usuarios} de ${c.limite_usuarios ?? 'ilimitados'} usuários<br>
+        Preço do plano: ${brl(c.preco_mes)}/mês · ${brl(c.preco_ano)}/ano · Total pago: <b>${brl(c.total_pago)}</b>${c.notas ? `<br>Obs.: ${esc(c.notas)}` : ''}</p></div>
+      ${c.license_id ? `
+      <div class="card"><h3>Renovar / registrar pagamento</h3>
+        <div class="grid2">
+          <label>Período <select id="rMeses"><option value="1">+1 mês</option><option value="3">+3 meses</option><option value="6">+6 meses</option><option value="12">+12 meses</option></select></label>
+          <label>Valor recebido (R$) <input id="rValor" type="number" step="0.01" min="0" placeholder="${c.preco_mes ?? ''}"></label>
+          <label>Forma <select id="rMet">${opMet()}</select></label>
+          <label>Observação <input id="rObs"></label>
+        </div>
+        <p class="row"><button class="btn p" id="rOk">Renovar e ativar</button><button class="btn" id="pOk">Só registrar pagamento</button></p>
+        <p class="mut small">A renovação soma o período ao vencimento atual (ou a partir de hoje, se já venceu).</p></div>
+      <div class="card"><h3>Situação e plano</h3>
+        <div class="row">
+          <button class="btn p" data-s="ativa">Ativar</button><button class="btn" data-s="pendente">Pendente</button>
+          <button class="btn w" data-s="suspensa">Suspender</button><button class="btn r" data-s="cancelada">Cancelar</button>
+        </div>
+        <div class="row" style="margin-top:10px"><select id="mPlano">${opPlanos(c.plano)}</select><button class="btn" id="mOk">Mudar plano</button></div>
+        <label style="margin-top:10px">Motivo (vai para o histórico) <input id="sObs"></label></div>
+      <div class="card"><h3>Ajustes desta licença</h3>
+        <p class="mut small">Em branco = usa o limite do plano.</p>
+        <div class="grid2">
+          <label>Propriedades <input id="aF" type="number" min="0" placeholder="do plano"></label>
+          <label>Usuários <input id="aU" type="number" min="0" placeholder="do plano"></label>
+          <label>Análises/mês <input id="aA" type="number" min="0" placeholder="do plano"></label>
+          <label>Tolerância (dias) <input id="aT" type="number" min="0" value="${c.tolerancia ?? 5}"></label>
+          <label>Vencimento <input id="aV" type="date" value="${c.vence ? new Date(c.vence).toISOString().slice(0, 10) : ''}"></label>
+        </div>
+        <p><button class="btn" id="aOk">Salvar ajustes</button></p></div>` : ''}
+      <div class="card"><h3>Pagamentos</h3>
+        ${pags.length ? `<table><tr><th>Data</th><th>Valor</th><th>Forma</th><th>Situação</th><th></th></tr>${pags.map(p => `<tr><td>${dt(p.paid_at)}</td><td>${brl(p.amount)}</td><td>${esc(p.method || '')}</td><td>${esc(p.status)}</td>
+          <td>${p.status === 'confirmado' ? `<button class="btn r small" data-e="${p.id}">Estornar</button>` : ''}</td></tr>`).join('')}</table>` : '<p class="mut">Nenhum pagamento registrado.</p>'}</div>
+      <div class="card"><h3>Histórico</h3>${hist.map(h => `<div class="hist"><b>${esc(h.acao)}</b> <span class="mut small">${dth(h.quando)}${h.por ? ' · ' + esc(h.por) : ''}</span><br><span class="small">${esc(h.detalhe)}</span></div>`).join('') || '<p class="mut">Sem registros.</p>'}</div>`);
+
+    const feito = async (msg) => { toast(msg); await carregar(); if (D.aba !== 'painel') mostrar(D.aba); else painel(); detalhe(orgId); };
+    const tentar = (btn, fn, msg) => { if (!btn) return; btn.onclick = async () => { btn.disabled = true; try { await fn(); await feito(msg); } catch (e) { toast(erroTxt(e), true); btn.disabled = false; } }; };
+    if (!c.license_id) return;
+    const L = c.license_id, num = id => $(id).value === '' ? null : +$(id).value;
+    tentar($('rOk'), () => rpc('admin_renovar', { p_lic: L, p_meses: +$('rMeses').value, p_valor: num('rValor'), p_metodo: $('rMet').value, p_obs: $('rObs').value || null }), 'Licença renovada.');
+    tentar($('pOk'), () => { if (!num('rValor')) throw new Error('Informe o valor recebido.'); return rpc('admin_pagamento', { p_lic: L, p_valor: num('rValor'), p_metodo: $('rMet').value, p_pago_em: new Date().toISOString(), p_obs: $('rObs').value || null }); }, 'Pagamento registrado.');
+    document.querySelectorAll('[data-s]').forEach(b => tentar(b, () => {
+      if (b.dataset.s === 'cancelada' && !$('sObs').value) throw new Error('Escreva o motivo do cancelamento.');
+      return rpc('admin_situacao', { p_lic: L, p_status: b.dataset.s, p_obs: $('sObs').value || null });
+    }, 'Situação alterada.'));
+    tentar($('mOk'), () => rpc('admin_mudar_plano', { p_lic: L, p_plano: $('mPlano').value, p_obs: $('sObs').value || null }), 'Plano alterado.');
+    tentar($('aOk'), () => rpc('admin_ajustar', { p_lic: L, p_farms: num('aF'), p_users: num('aU'), p_analises: num('aA'), p_tolerancia: num('aT'),
+      p_vence: $('aV').value ? new Date($('aV').value + 'T23:59:00-03:00').toISOString() : null, p_obs: null }), 'Ajustes salvos.');
+    document.querySelectorAll('[data-e]').forEach(b => tentar(b, () => rpc('admin_estornar', { p_pag: b.dataset.e, p_obs: $('sObs').value || null }), 'Pagamento estornado.'));
+  }
+
+  // ------------------------------------------------------------------ pagamentos e relatório financeiro
+  function pagamentos() {
+    const meses = [...new Set(D.pags.map(p => (p.paid_at || '').slice(0, 7)).filter(Boolean))].sort().reverse();
+    $('tela').innerHTML = `
+      <div class="row" style="margin-bottom:12px"><select id="fmes"><option value="">Todos os meses</option>${meses.map(m => `<option>${m}</option>`).join('')}</select>
+        <button class="btn" id="csv">⬇ Exportar planilha (CSV)</button></div>
+      <div class="card"><h3>Recebido por mês</h3><div id="graf"></div></div>
+      <div class="card" style="padding:4px 8px"><table id="tpg"></table></div>`;
+    const conf = D.pags.filter(p => p.status === 'confirmado');
+    const porMes = {}; conf.forEach(p => { const m = (p.paid_at || '').slice(0, 7); porMes[m] = (porMes[m] || 0) + +p.amount; });
+    const ult = Object.keys(porMes).sort().slice(-12), mx = Math.max(1, ...ult.map(m => porMes[m]));
+    $('graf').innerHTML = ult.map(m => `<div class="row" style="margin:5px 0;flex-wrap:nowrap"><span style="width:64px;flex:none" class="small">${m}</span><div class="bar" style="width:${porMes[m] / mx * 60}%"></div><span class="small">${brl(porMes[m])}</span></div>`).join('') || '<p class="mut">Sem pagamentos.</p>';
+    const pintar = () => {
+      const f = $('fmes').value, L = D.pags.filter(p => !f || (p.paid_at || '').startsWith(f));
+      const tot = L.filter(p => p.status === 'confirmado').reduce((s, p) => s + +p.amount, 0);
+      $('tpg').innerHTML = `<tr><th>Data</th><th>Cliente</th><th>Valor</th><th class="hide-m">Forma</th><th>Situação</th></tr>` +
+        L.map(p => `<tr class="cl" data-o="${p.organization_id}"><td>${dt(p.paid_at)}</td><td>${esc(p.organizations && p.organizations.name)}</td><td>${brl(p.amount)}</td><td class="hide-m">${esc(p.method || '')}</td><td>${esc(p.status)}</td></tr>`).join('') +
+        `<tr><td colspan="2"><b>Total confirmado</b></td><td colspan="3"><b>${brl(tot)}</b></td></tr>`;
+      ligarLinhas();
+    };
+    $('fmes').onchange = pintar; pintar();
+    $('csv').onclick = () => {
+      const f = $('fmes').value, L = D.pags.filter(p => !f || (p.paid_at || '').startsWith(f));
+      const linhas = [['data', 'cliente', 'valor', 'forma', 'situacao', 'periodo_inicio', 'periodo_fim', 'observacao']]
+        .concat(L.map(p => [dt(p.paid_at), p.organizations && p.organizations.name, String(p.amount).replace('.', ','), p.method, p.status, dt(p.period_start), dt(p.period_end), p.notes]));
+      const csv = '﻿' + linhas.map(r => r.map(v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+      a.download = `agrosat_pagamentos_${f || 'todos'}.csv`; a.click();
+    };
+  }
+
+  // ------------------------------------------------------------------ planos (configuráveis sem mexer no código)
+  const RECURSOS = { ndvi: 'NDVI', ndre: 'NDRE', imagens: 'Imagens', historico: 'Histórico', clima: 'Clima', piquetes: 'Piquetes', comparacao: 'Comparação', diagnostico: 'Diagnóstico',
+    lotacao: 'Capacidade de suporte', balanco_forrageiro: 'Balanço forrageiro', avaliacao_campo: 'Avaliação de campo', relatorio_basico: 'Relatório básico',
+    relatorio_completo: 'Relatório completo', clientes: 'Gestão de clientes', equipes: 'Equipes', painel_gerencial: 'Painel gerencial', exportacao: 'Exportação', relatorio_personalizado: 'Relatório personalizado' };
+  function planos() {
+    $('tela').innerHTML = D.planos.map(p => `<div class="card" data-p="${p.id}">
+      <div class="row"><h3 style="margin:0;flex:1">${esc(p.name)} <span class="mut small">(${esc(p.code)})</span></h3>
+        <label style="flex-direction:row;align-items:center"><input type="checkbox" data-k="active" ${p.active ? 'checked' : ''}> à venda</label></div>
+      <div class="grid2" style="margin-top:10px">
+        <label>Nome <input data-k="name" value="${esc(p.name)}"></label>
+        <label>Descrição <input data-k="description" value="${esc(p.description || '')}"></label>
+        <label>Preço mensal (R$) <input data-k="price_month" type="number" step="0.01" min="0" value="${p.price_month ?? ''}" placeholder="não definido"></label>
+        <label>Preço anual (R$) <input data-k="price_year" type="number" step="0.01" min="0" value="${p.price_year ?? ''}" placeholder="não definido"></label>
+        <label>Propriedades <input data-k="limit_farms" type="number" min="0" value="${p.limit_farms ?? ''}" placeholder="ilimitado"></label>
+        <label>Usuários <input data-k="limit_users" type="number" min="0" value="${p.limit_users ?? ''}" placeholder="ilimitado"></label>
+        <label>Análises/mês <input data-k="limit_analyses_month" type="number" min="0" value="${p.limit_analyses_month ?? ''}" placeholder="ilimitado"></label>
+      </div>
+      <p class="small mut" style="margin:10px 0 4px">Recursos incluídos</p>
+      <div class="row small">${Object.entries(RECURSOS).map(([k, v]) => `<label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" data-f="${k}" ${p.features && p.features[k] ? 'checked' : ''}>${v}</label>`).join('')}</div>
+      <p><button class="btn p" data-salvar="${p.id}">Salvar plano</button></p></div>`).join('') +
+      `<p class="mut small">Mudar o plano vale para todas as licenças dele (menos os limites ajustados cliente a cliente). Preço em branco = ainda não definido.</p>`;
+    document.querySelectorAll('[data-salvar]').forEach(b => b.onclick = async () => {
+      const box = b.closest('[data-p]'), v = {}, feat = {};
+      box.querySelectorAll('[data-k]').forEach(i => { const k = i.dataset.k; v[k] = i.type === 'checkbox' ? i.checked : i.type === 'number' ? (i.value === '' ? null : +i.value) : i.value.trim(); });
+      box.querySelectorAll('[data-f]').forEach(i => { if (i.checked) feat[i.dataset.f] = true; });
+      v.features = feat;
+      b.disabled = true;
+      const { error } = await sb.from('plans').update(v).eq('id', box.dataset.p);
+      b.disabled = false;
+      if (error) return toast(erroTxt(error), true);
+      toast('Plano salvo.'); await carregar();
+    });
+  }
+
+  // ------------------------------------------------------------------ configurações comerciais
+  function config() {
+    const t = D.cfg.periodo_teste || {}, g = D.cfg.tolerancia_padrao || {};
+    $('tela').innerHTML = `<div class="card"><h3>Período de teste (cadastro novo pelo app)</h3>
+        <div class="grid2"><label>Dias de teste <input id="cDias" type="number" min="0" value="${t.dias ?? 14}"></label>
+        <label>Plano do teste <select id="cPlano">${opPlanos(t.plano || 'profissional')}</select></label></div></div>
+      <div class="card"><h3>Tolerância padrão após o vencimento</h3>
+        <label>Dias <input id="cTol" type="number" min="0" value="${g.dias ?? 5}"></label>
+        <p class="mut small">Vale para licenças novas. Durante a tolerância o cliente usa normalmente; depois, os dados ficam preservados mas o cadastro de coisas novas é bloqueado até renovar.</p></div>
+      <p><button class="btn p" id="cOk">Salvar configurações</button></p>`;
+    $('cOk').onclick = async () => {
+      const { error } = await sb.from('app_settings').upsert([
+        { key: 'periodo_teste', value: { dias: +$('cDias').value, plano: $('cPlano').value } },
+        { key: 'tolerancia_padrao', value: { dias: +$('cTol').value } }]);
+      if (error) return toast(erroTxt(error), true);
+      toast('Configurações salvas.'); await carregar();
+    };
+  }
+
+  iniciar();
+})();
+</script>
+</body>
+</html>

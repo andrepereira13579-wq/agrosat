@@ -201,21 +201,37 @@ async function stacSearch(polys, from, to, cloud, limit = 200, fk = 's2') {
   };
   if (F.nuvemQuery) body.query = { 'eo:cloud_cover': { lte: cloud } };
   if (!F.nuvemQuery) delete body.sortby;
-  let url = `${fk === 's2' ? CFG.stac : F.stac}/search`, items = [], guard = 0, metodo = 'POST';
+  let url = `${fk === 's2' ? CFG.stac : F.stac}/search`, items = [], guard = 0, metodo = 'POST', viaPonteCat = false;
+  const ponteCat = (typeof CONF !== 'undefined') && CONF.proxy && fk !== 's2' ? CONF.proxy : '';
+  // catálogo que falha na conexão (no iPhone aparece "Load failed"): tenta de novo e, por fim, pelo servidor-ponte (só GET)
+  const pedir = async () => {
+    if (viaPonteCat) return fetch(`${ponteCat}/?url=${encodeURIComponent(url)}`);
+    for (let t = 0; t < 2; t++) {
+      try {
+        const r = metodo === 'POST' ? await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) : await fetch(url);
+        if (r.status < 500 || t === 1) return r;
+      } catch (e) { if (t === 1 && !ponteCat) throw new Error(`o catálogo ${F.curto} não respondeu (${e.message})`); }
+      await new Promise(res => setTimeout(res, 3000));
+    }
+    if (!ponteCat) throw new Error(`o catálogo ${F.curto} não respondeu`);
+    viaPonteCat = true;
+    if (metodo === 'POST') { metodo = 'GET'; url = `${F.stac}/search?collections=${F.col}&bbox=${b.join(',')}&datetime=${encodeURIComponent(body.datetime)}&limit=100`; }
+    return fetch(`${ponteCat}/?url=${encodeURIComponent(url)}`);
+  };
   while (url && items.length < limit && guard++ < 12) {
-    let r = metodo === 'POST' ? await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) : await fetch(url);
+    let r = await pedir();
     if (!r.ok && metodo === 'POST' && guard === 1 && (r.status === 405 || r.status === 400)) {
       // catálogo que só aceita GET
       metodo = 'GET';
       url = `${F.stac}/search?collections=${F.col}&bbox=${b.join(',')}&datetime=${encodeURIComponent(body.datetime)}&limit=100`;
-      r = await fetch(url);
+      r = await pedir();
     }
     if (!r.ok) throw new Error(`Catálogo ${F.curto} respondeu ${r.status}`);
     const j = await r.json();
     items.push(...(j.features || []));
     const next = (j.links || []).find(l => l.rel === 'next');
     if (!next) url = null;
-    else if (next.body && (next.method || 'POST').toUpperCase() === 'POST') { Object.assign(body, next.body); url = next.href; metodo = 'POST'; }
+    else if (!viaPonteCat && next.body && (next.method || 'POST').toUpperCase() === 'POST') { Object.assign(body, next.body); url = next.href; metodo = 'POST'; }
     else { url = next.href; metodo = 'GET'; }
   }
   items.forEach(it => it._fonte = fk);
