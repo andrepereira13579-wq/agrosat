@@ -1,4 +1,4 @@
-Empreendimento.csv (https://www.bcb.gov.br/htms/sicor/Empreendimento.csv) chave=codigo linhas=3318
+Empreendimento.csv (https://www.bcb.gov.br/htms/sicor/Empreendimento.csv) chave=codigo linhas=3320
   cabeçalho: ['codigo', 'data_inicio', 'data_fim', 'finalidade', 'atividade', 'modalidade', 'produto', 'variedade', 'cesta', 'zoneamento', 'unidade_medida', 'unidade_medida_previsao', 'consorcio', 'cedula_mae', 'cd_tipo_cultura']
   ['12018888000002', '07/01/2020', '', 'Custeio', 'Agrícola', 'LAVOURA', 'CITRONELA (CYMBOPOGON NARDUS)', 'NÃO SE APLICA', 'Ano Civil / Ano de Exploração', 'Não zoneado', 'Hectare', 'Tonelada', 'Não consorciado', '0', '2']
   ['12017340000043', '16/03/2017', '', 'Custeio', 'Agrícola', 'LAVOURA', 'VIME', 'NÃO SE APLICA', 'Fruticultura / Olericultura', '', 'Hectare', 'Tonelada', 'Não consorciado', '0', '2']
