@@ -550,6 +550,14 @@ function esticarRGB(res) {
   });
   // mesma escala nos 3 canais (mantém a cor natural), com o pior caso de cada ponta
   const lo = Math.min(...est.map(e => e[0])), hi = Math.max(...est.map(e => e[1]));
+  // CBERS-4A (produto fundido do INPE) vem com dominante roxa (névoa e seca puxam o azul e o vermelho): equilibra cada canal
+  // pela sua própria faixa (níveis automáticos), levando-a para a escala comum; o zero continua sendo "sem dado"
+  if (res.soRGB) {
+    const k = est.map(e => (hi - lo) / (e[1] - e[0]));
+    const b0 = bruto;
+    res._est = { bruto: (c, i) => { const x = b0(c, i); return x > 0 ? Math.max(1e-6, lo + (x - est[c][0]) * k[c]) : 0; }, lo, hi };
+    return res._est;
+  }
   res._est = { bruto, lo, hi };
   return res._est;
 }
