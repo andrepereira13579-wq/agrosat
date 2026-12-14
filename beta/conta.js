@@ -63,6 +63,11 @@
       <button class="btn full" type="submit">Começar o teste grátis</button>
     </form>
     <p class="authlinks"><a href="#" id="orgSair">Sair</a></p>
+  </div>
+  <div class="authcard" id="auEspera" hidden>
+    <div class="authbrand"><img class="authlogo" src="logo.webp" alt="AgroSat" width="900" height="288"></div>
+    <p class="hint" id="auEsperaTxt" style="text-align:center">Conectando ao servidor…</p>
+    <button class="btn full" id="auTentar" type="button" hidden>Tentar de novo</button>
   </div>`;
   document.body.appendChild(gate);
 
@@ -161,6 +166,7 @@
     gate.hidden = qual === 'app';
     gate.querySelector('.authcard').hidden = qual !== 'login';
     el('orgCard').hidden = qual !== 'org';
+    el('auEspera').hidden = true;
     document.body.classList.toggle('semconta', qual !== 'app');
     atualizarCabecalho();
   }
@@ -239,5 +245,17 @@
   });
   setModo('entrar');
   if (/type=recovery/.test(location.hash)) { mostrar('login'); setModo('novasenha'); }
-  else { gate.hidden = false; gate.querySelector('.authcard').hidden = true; carregar(); }
+  else iniciar();
+
+  // Abre a conta mostrando "Conectando…". Se o servidor não responder (sem internet, servidor fora do ar),
+  // avisa e oferece "Tentar de novo" em vez de deixar a tela vazia.
+  function iniciar() {
+    gate.hidden = false; gate.querySelector('.authcard').hidden = true; el('orgCard').hidden = true;
+    const txt = el('auEsperaTxt'), bt = el('auTentar');
+    el('auEspera').hidden = false; txt.textContent = 'Conectando ao servidor…'; bt.hidden = true;
+    const falhou = t => { if (el('auEspera').hidden) return; txt.textContent = t; bt.hidden = false; };
+    const relogio = setTimeout(() => falhou('O servidor não respondeu. Verifique a internet e toque em "Tentar de novo".'), 15000);
+    carregar().then(() => clearTimeout(relogio), e => { clearTimeout(relogio); falhou('Não foi possível abrir sua conta: ' + traduz(e)); });
+  }
+  el('auTentar').onclick = iniciar;
 })();
