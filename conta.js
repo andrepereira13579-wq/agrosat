@@ -32,7 +32,7 @@
   gate.className = 'authgate'; gate.id = 'authGate'; gate.hidden = true;
   gate.innerHTML = `
   <div class="authcard">
-    <div class="authbrand"><span class="logo">◢</span> AgroSat <small>pasto e lavoura por satélite</small></div>
+    <div class="authbrand"><img class="authlogo" src="logo.webp" alt="AgroSat — pasto e lavoura por satélite" width="900" height="288"></div>
     <div class="seg authseg" id="auSeg"><button data-m="entrar" class="on" type="button">Entrar</button><button data-m="criar" type="button">Criar conta</button></div>
     <form id="auForm" autocomplete="on">
       <label data-so="criar">Seu nome <input id="auNome" autocomplete="name" placeholder="Ex.: André Silva Pereira"></label>
@@ -49,7 +49,7 @@
     </p>
   </div>
   <div class="authcard" id="orgCard" hidden>
-    <div class="authbrand"><span class="logo">◢</span> Bem-vindo ao AgroSat</div>
+    <div class="authbrand"><img class="authlogo" src="logo.webp" alt="AgroSat" width="900" height="288">Bem-vindo ao AgroSat</div>
     <p class="hint">Falta só um passo: diga em nome de quem as fazendas serão cadastradas. Você ganha <b id="orgDias">14</b> dias de teste grátis com todas as funções do plano Profissional.</p>
     <form id="orgForm">
       <label>Nome da propriedade, empresa ou consultoria <input id="orgNome" required placeholder="Ex.: André Zootec"></label>

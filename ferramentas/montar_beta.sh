@@ -5,7 +5,7 @@
 set -e
 SRC="$1"; DST="$2/beta"
 rm -rf "$DST"; mkdir -p "$DST"
-for f in "$SRC"/*.js "$SRC"/index.html "$SRC"/admin.html "$SRC"/style.css "$SRC"/manifest.webmanifest "$SRC"/icone-*.png; do cp "$f" "$DST/"; done
+for f in "$SRC"/*.js "$SRC"/index.html "$SRC"/admin.html "$SRC"/style.css "$SRC"/manifest.webmanifest "$SRC"/icone-*.png "$SRC"/logo*.webp; do cp "$f" "$DST/"; done
 cp "$SRC/lib/supabase.js" "$DST/supabase.js"
 cd "$DST"
 sed -i -E "s#([\`'\"])data/#\1../data/#g; s#([\`'\"])lib/#\1../lib/#g; s#([\`'\"])ponte/#\1../ponte/#g" *.js

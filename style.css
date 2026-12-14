@@ -11,6 +11,7 @@ button,input,select{font:inherit;color:inherit}
   padding:10px 14px;background:#0a110d;border-bottom:1px solid var(--line)}
 .brand{font-weight:800;font-size:18px;letter-spacing:.2px}
 .brand small{font-weight:500;color:var(--mut);font-size:12px;margin-left:6px}
+.brandimg{display:block;height:38px;width:auto}
 .logo{color:var(--ac)}
 .farmbar{display:flex;gap:6px;align-items:center;flex:1;justify-content:flex-end;min-width:240px}
 .farmbar select{flex:1;max-width:280px}
@@ -180,6 +181,8 @@ details{margin-top:6px}summary{cursor:pointer;color:var(--ac2);font-size:12.5px}
 .authcard label.chk input{width:auto;margin-top:2px}
 .authbrand{font-weight:800;font-size:20px;margin-bottom:14px}
 .authbrand small{display:block;font-weight:500;color:var(--mut);font-size:12.5px;margin-top:2px}
+.authlogo{display:block;width:100%;max-width:300px;height:auto;margin:0 auto 10px}
+.authbrand:has(.authlogo){text-align:center}
 .authseg{display:flex;background:var(--card);border-radius:10px;padding:4px;gap:4px}
 .authseg button{flex:1;background:transparent;border:0;border-radius:8px;padding:8px;cursor:pointer;color:var(--mut);font-weight:600}
 .authseg button.on{background:var(--ac);color:#06210f}
