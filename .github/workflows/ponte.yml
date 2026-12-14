@@ -22,4 +22,4 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: deploy ponte/worker.js --name agrosat-ponte --compatibility-date 2024-09-01
+          command: deploy --config ponte/wrangler.toml

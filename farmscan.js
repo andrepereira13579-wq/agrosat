@@ -98,7 +98,7 @@
       catch (e) { console.warn(k, e); D.E[k] = e.message || String(e); aviso(k, 'erro', D.E[k]); }
     };
     const gov = Promise.all([
-      rodar('car', () => carNaArea(fb, uf)), rodar('sigef', () => sigefNaArea(fb, uf)), rodar('emb', () => embargosNaArea(viz)),
+      rodar('car', () => carNaArea(fb, uf)), rodar('sigef', () => sigefNaArea(fb, uf)), rodar('emb', () => embargosNaArea(viz, uf)),
       rodar('prodes', () => prodesNaArea(fb)), rodar('deter', () => deterNaArea(fb)), rodar('prot', () => protegidasNaArea(viz)),
       rodar('fogo', () => focosNaArea(viz, CONF.diasFocos)), rodar('credito', () => creditoNaArea(fb)), rodar('bioma', () => biomaNoPonto(centro[0], centro[1])),
       rodar('solo', () => soloNoPonto(centro[0], centro[1])), rodar('clima', () => climatologia(centro[0], centro[1])),

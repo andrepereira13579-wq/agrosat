@@ -1,0 +1,9 @@
+# Configuração do servidor-ponte (Cloudflare Worker), usada por .github/workflows/ponte.yml.
+# O bucket R2 "agrosat-base" guarda a base própria (CAR, SIGEF, embargos) gerada por ferramentas/base_propria.py.
+name = "agrosat-ponte"
+main = "worker.js"
+compatibility_date = "2024-09-01"
+
+[[r2_buckets]]
+binding = "BASE"
+bucket_name = "agrosat-base"

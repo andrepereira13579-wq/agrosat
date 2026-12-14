@@ -105,6 +105,7 @@ async function carPorCodigo(cod) {
   try { fs = (await getGeo(carWFS(uf, `&CQL_FILTER=${encodeURIComponent(`cod_imovel='${cod}'`)}`))).features; }
   catch (e) {
     console.warn('SICAR falhou:', e.message);
+    try { const ft = await carNaBasePorCodigo(cod, uf); if (ft) return ft; } catch (e1) { console.warn('base própria (CAR por código):', e1.message); }
     const n = CAR_CAMADA[uf]; if (n == null) throw e;
     let j;
     try { j = JSON.parse(await buscarTexto(`${ARC_CAR}/${n}/query?where=${encodeURIComponent(`cod_imovel='${cod.replace(/'/g, '')}' AND flg_ativo='t'`)}&outFields=*&returnGeometry=true&outSR=4326&f=json`)); }
@@ -113,6 +114,73 @@ async function carPorCodigo(cod) {
   }
   if (!fs.length) throw new Error('CAR não encontrado. Confira o código.');
   return fs[0];
+}
+// Base própria do AgroSat: cópia semanal de CAR, SIGEF e embargos (ferramentas/base_propria.py → Cloudflare R2),
+// entregue pelo servidor-ponte em /base/<UF>/. Usada quando o site do órgão está fora do ar.
+const BASEP = {
+  metas: new Map(), blocos: new Map(),
+  url: p => `${CONF.proxy}/base/${p}`,
+  async meta(uf) {
+    if (!CONF.proxy) throw new Error('sem servidor-ponte configurado');
+    uf = String(uf || '').toUpperCase();
+    if (!this.metas.has(uf)) this.metas.set(uf, (async () => {
+      const r = await fetch(this.url(`${uf}/meta.json`));
+      if (r.status === 404 || r.status === 503) throw new Error(`a base própria ainda não cobre ${uf || 'este estado'}`);
+      if (!r.ok) throw new Error(`a base própria respondeu ${r.status}`);
+      return r.json();
+    })());
+    try { return await this.metas.get(uf); } catch (e) { this.metas.delete(uf); throw e; }
+  },
+  tema(m, tk) {
+    const T = m.temas && m.temas[tk];
+    if (!T || !(T.blocos || []).length) throw new Error(`a base própria ainda não tem ${tk} deste estado`);
+    if (!T._set) T._set = new Set(T.blocos);
+    return T;
+  },
+  bloco(uf, tk, k, v) {
+    const id = `${uf}/${tk}/${k}`;
+    if (!this.blocos.has(id)) this.blocos.set(id, fetch(this.url(`${uf}/${tk}/t/${k}.json?v=${encodeURIComponent(v)}`))
+      .then(r => { if (!r.ok) throw new Error(`bloco da base própria respondeu ${r.status}`); return r.json(); })
+      .catch(e => { this.blocos.delete(id); throw e; }));
+    return this.blocos.get(id);
+  },
+  // feições do tema que tocam o retângulo b = [oeste, sul, leste, norte]
+  async naArea(uf, tk, b) {
+    uf = String(uf || '').toUpperCase();
+    const m = await this.meta(uf), T = this.tema(m, tk), t = m.tile || 0.25, ks = [];
+    for (let ix = Math.floor(b[0] / t); ix <= Math.floor(b[2] / t); ix++)
+      for (let iy = Math.floor(b[1] / t); iy <= Math.floor(b[3] / t); iy++) if (T._set.has(`${ix}_${iy}`)) ks.push(`${ix}_${iy}`);
+    const vistos = new Set(), out = [];
+    for (const bl of await Promise.all(ks.map(k => this.bloco(uf, tk, k, T.baixado)))) {
+      for (const [p, g] of bl.f || []) {
+        const ft = { type: 'Feature', properties: { ...p }, geometry: g }, bb = turf.bbox(ft);
+        if (bb[2] < b[0] || bb[0] > b[2] || bb[3] < b[1] || bb[1] > b[3]) continue;
+        const id = p.cod_imovel || p.parcela_co || (p.num_tad ? `${p.num_tad}/${p.serie_tad || ''}/${p.seq_tad || ''}` : '') || JSON.stringify(bb);
+        if (vistos.has(id)) continue; vistos.add(id);
+        out.push(ft);
+      }
+    }
+    out._baseT = T;
+    return out;
+  },
+  // texto do aviso: de quando é a cópia
+  aviso(fs, orgao) {
+    const T = fs._baseT || {}, dt = d => d ? new Date(d.length === 10 ? d + 'T12:00:00' : d).toLocaleDateString('pt-BR') : null;
+    const quando = [T.carga && `carga do órgão de ${dt(T.carga)}`, T.baixado && `copiada em ${dt(T.baixado)}`].filter(Boolean).join(', ');
+    fs._reserva = `${orgao} fora do ar; usei a base própria do AgroSat${quando ? ` (${quando})` : ''}. O que mudou depois disso pode não aparecer.`;
+    return fs;
+  },
+};
+// O número do CAR traz o código IBGE do município (MA-2111805-…): o índice do município diz em que blocos ele está
+async function carNaBasePorCodigo(cod, uf) {
+  const mun = (cod.match(/^[A-Z]{2}-(\d{7})-/) || [])[1]; if (!mun) return null;
+  const m = await BASEP.meta(uf), T = BASEP.tema(m, 'car');
+  const r = await fetch(BASEP.url(`${uf}/car/mun/${mun}.json?v=${encodeURIComponent(T.baixado)}`));
+  if (!r.ok) return null;
+  const ks = (await r.json())[cod]; if (!ks || !ks.length) return null;
+  for (const bl of await Promise.all(ks.map(k => BASEP.bloco(uf, 'car', k, T.baixado))))
+    for (const [p, g] of bl.f || []) if (p.cod_imovel === cod) return { type: 'Feature', properties: { ...p }, geometry: g };
+  return null;
 }
 // CAR: SICAR (oficial, atualizado) e, se falhar, a cópia nacional do CAR publicada pelo IBAMA no PAMGIA
 // (uma camada por estado, carga com data em dt_carga; traz versões antigas, por isso só as ativas).
@@ -140,6 +208,7 @@ async function carNaArea(b, uf) {
   try { return (await getGeo(carWFS(uf, `&bbox=${bboxStr(b)}`))).features; }
   catch (e) {
     console.warn('SICAR falhou:', e.message);
+    try { return BASEP.aviso(await BASEP.naArea(uf, 'car', b), 'SICAR'); } catch (e1) { console.warn('base própria (CAR):', e1.message); }
     try { return await carIbamaNaArea(b, uf); } catch (e2) { console.warn('CAR do IBAMA falhou:', e2.message); throw e; }
   }
 }
@@ -178,6 +247,7 @@ async function arcgisNaArea(servico, b) {
 async function sigefNaArea(b, uf) {
   try { const fs = await arcgisNaArea(ARC_SIGEF, b); fs.forEach(f => f.properties._tema = 'SIGEF'); return fs; }
   catch (e) { console.warn('SIGEF Infra S.A. falhou:', e.message); }
+  try { return BASEP.aviso(await BASEP.naArea(uf, 'sigef', b), 'SIGEF (Infra S.A.)'); } catch (e1) { console.warn('base própria (SIGEF):', e1.message); }
   const out = [];
   for (const tema of [`certificada_sigef_particular_${uf.toLowerCase()}`, `certificada_sigef_publico_${uf.toLowerCase()}`]) {
     const base = `https://acervofundiario.incra.gov.br/i3geo/ogc.php?tema=${tema}&service=WFS&version=1.0.0&request=GetFeature&typename=${tema}&bbox=${bboxStr(b)}`;
@@ -189,10 +259,11 @@ async function sigefNaArea(b, uf) {
   return out;
 }
 // Embargos IBAMA: PAMGIA (cópia oficial do SISCOM, atualizada 2x ao dia) e, se falhar, SISCOM
-async function embargosNaArea(b) {
+async function embargosNaArea(b, uf) {
   let erroPamgia;
   try { return await arcgisNaArea(ARC_EMBARGO, b); }
   catch (e) { erroPamgia = e; console.warn('PAMGIA falhou:', e.message); }
+  if (uf) try { return BASEP.aviso(await BASEP.naArea(uf, 'emb', b), 'Embargos do IBAMA (PAMGIA)'); } catch (e1) { console.warn('base própria (embargos):', e1.message); }
   if (!CONF.proxy) throw new Error('o servidor do IBAMA (PAMGIA) não respondeu: ' + erroPamgia.message);
   return (await getGeo(`https://siscom.ibama.gov.br/geoserver/publica/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=publica:vw_brasil_adm_embargo_a&outputFormat=application/json&srsName=EPSG:4326&maxFeatures=500&bbox=${bboxStr(b)}`)).features;
 }
@@ -297,7 +368,7 @@ async function rodarDiagnostico() {
   const secoes = [
     ['car', 'CAR e sobreposições', () => carNaArea(fb, uf)],
     ['sigef', 'SIGEF / INCRA', () => sigefNaArea(fb, uf)],
-    ['emb', 'Embargos IBAMA', () => embargosNaArea(viz)],
+    ['emb', 'Embargos IBAMA', () => embargosNaArea(viz, uf)],
     ['prodes', 'Desmatamento PRODES', () => prodesNaArea(fb)],
     ['prot', 'Áreas protegidas e territórios', () => protegidasNaArea(viz)],
     ['fogo', `Focos de queimada (${CONF.diasFocos} dias)`, () => focosNaArea(viz, CONF.diasFocos)],
@@ -414,6 +485,7 @@ const RENDER = {
     let nivel = 'ok', resumo;
     if (!rows.length) { nivel = 'alerta'; resumo = 'Nenhuma parcela certificada no SIGEF sobre esta área. A área pode não estar georreferenciada/certificada no INCRA.'; }
     else { if (cob / areaF < 0.8) nivel = 'alerta'; resumo = `${rows.length} parcela(s) certificada(s) cobrindo ${ha(cob)} (${fmt(Math.min(100, cob / areaF * 100), 0)}% da área).${rows.length > 1 ? ' Confira se todas pertencem ao mesmo imóvel.' : ''}${cob / areaF < 0.8 ? ' Parte da área não está certificada.' : ''}`; }
+    if (feats._reserva) resumo += ` <i>(${esc(feats._reserva)})</i>`;
     return { nivel, resumo, detalhes: rows.length ? tabela(['Denominação', 'Código/parcela', 'Situação', 'Sobre a fazenda'], rows.map(r => [esc(pick(r.p, 'nome_area', 'nome_imove', 'denominaca') || '—'), esc(pick(r.p, 'parcela_co', 'codigo_imo', 'cod_imovel') || '—'), esc(pick(r.p, 'situacao_i', 'situ_imov', 'status') || r.p._tema || ''), ha(r.oh)])) : '' };
   },
   emb(feats, F) {
@@ -426,6 +498,7 @@ const RENDER = {
     let nivel = 'ok', resumo = `Nenhum embargo do IBAMA na área nem em até ${CONF.raioKm} km.`;
     if (dentro.length) { nivel = 'grave'; resumo = `<b>${dentro.length} embargo(s) dentro da área</b>, somando ${ha(dentro.reduce((s, r) => s + r.oh, 0))}.`; }
     if (perto.length) { if (nivel === 'ok') nivel = 'alerta'; resumo += ` ${perto.length} embargo(s) no entorno de ${CONF.raioKm} km.`; resumo = resumo.replace(`Nenhum embargo do IBAMA na área nem em até ${CONF.raioKm} km. `, 'Nenhum embargo dentro da área. '); }
+    if (feats._reserva) resumo += ` <i>(${esc(feats._reserva)})</i>`;
     return { nivel, resumo, detalhes: rows.length ? tabela(['TAD', 'Data', 'Infração', 'Área', 'Distância'], rows.map(r => [esc(r.tad), r.data ? dBR(r.data) : '—', esc(String(r.inf).slice(0, 90)), ha(r.area), r.oh ? `<b>dentro (${ha(r.oh)})</b>` : `${fmt(r.km, 1)} km`])) : '' };
   },
   prodes(feats, F) {
