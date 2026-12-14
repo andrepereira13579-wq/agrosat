@@ -92,7 +92,8 @@
     const D = { f, F, centro, uf, R: {}, E: {} };
     const rodar = async (k, fn) => {
       aviso(k, 'wait');
-      const lim = (k === 'cob' || k === 'idade') ? 300000 : (k === 'cena' || k === 'aq' || k === 'cbers') ? 240000 : 120000;
+      // entorno: na 1ª vez o aparelho lê os catálogos dos órgãos (até ~3 min); depois ficam guardados por 30 dias
+      const lim = (k === 'cob' || k === 'idade') ? 300000 : (k === 'cena' || k === 'aq' || k === 'cbers' || k === 'entorno') ? 240000 : 120000;
       try { D.R[k] = await (typeof comLimite === 'function' ? comLimite(fn(), lim, `demorou mais de ${lim / 60000} min (internet lenta ou base fora do ar)`) : fn()); aviso(k, 'ok'); }
       catch (e) { console.warn(k, e); D.E[k] = e.message || String(e); aviso(k, 'erro', D.E[k]); }
     };

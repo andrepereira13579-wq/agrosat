@@ -96,6 +96,10 @@ async function idadePastagem(f) {
   const [a0, a1] = MB.COL.m30.anos, anos = [];
   for (let a = a1; a >= a0; a--) anos.push(a);
   let ms;
+  const suspenso = 'a idade da pastagem precisa da série do MapBiomas desde 1985, e o MapBiomas suspendeu os downloads de mapas; volta a funcionar quando eles reabrirem';
+  // lê primeiro o ano mais recente: se o MapBiomas não responde, desiste já (sem buscar 40 anos na base substituta)
+  let primeiro; try { primeiro = await MB.ler('m30', a1); } catch (e) { throw new Error(suspenso); }
+  if (primeiro.alt) throw new Error(suspenso);
   try { ms = await pool(anos, 6, a => MB.ler('m30', a)); }
   catch (e) { throw new Error('a idade da pastagem precisa da série do MapBiomas desde 1985, e o MapBiomas suspendeu os downloads de mapas; volta a funcionar quando eles reabrirem'); }
   if (ms.some(m => m.alt)) throw new Error('a idade da pastagem precisa da série do MapBiomas desde 1985, e o MapBiomas suspendeu os downloads de mapas');
@@ -224,8 +228,10 @@ async function jsonOpenMeteo(u) {
     try {
       const r = await fetch(u);
       if (r.ok) { const j = await r.json(); guardar(chave, j); return j; }
-      ultimo = new Error(`clima histórico respondeu ${r.status}${r.status === 429 ? ' (limite de consultas do Open-Meteo; tente em 1 minuto)' : ''}`);
-      if (r.status !== 429 && r.status < 500) break;
+      let motivo = ''; try { motivo = (await r.json()).reason || ''; } catch (e) { }
+      const diario = r.status === 429 && /daily|tomorrow/i.test(motivo);
+      ultimo = new Error(`clima histórico respondeu ${r.status}${diario ? ' (limite diário de consultas gratuitas do Open-Meteo atingido; tente amanhã)' : r.status === 429 ? ' (limite de consultas do Open-Meteo; tente em 1 minuto)' : ''}`);
+      if (diario || (r.status !== 429 && r.status < 500)) break;   // limite diário: não adianta esperar e tentar de novo
     } catch (e) { ultimo = e; }
     // segunda via: servidor-ponte (outro endereço de saída)
     if (typeof CONF !== 'undefined' && CONF.proxy) {
