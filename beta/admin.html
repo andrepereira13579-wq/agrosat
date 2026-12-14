@@ -21,9 +21,10 @@ body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .topo{position:sticky;top:0;z-index:5;background:rgba(10,17,13,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 header{display:flex;align-items:center;gap:12px;padding:12px 20px;max-width:1240px;margin:auto}
 .marca{display:flex;align-items:center;gap:10px}
-.marca .logo{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#1f5a33,#0f2a19);color:var(--acc);font-size:17px;border:1px solid var(--line2)}
-.marca b{font-size:16px;letter-spacing:.2px;display:block;line-height:1.15}
-.marca small{color:var(--mut);font-size:12px}
+.marca .logoimg{display:block;height:38px;width:auto}
+.marca .painel{color:var(--mut);font-size:13px;padding-left:12px;border-left:1px solid var(--line2);white-space:nowrap}
+.fora .topo{display:none}
+.login .logoimg{display:block;width:100%;max-width:280px;height:auto;margin:0 auto 18px}
 header .sp{flex:1}
 .quem{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:13px;min-width:0}
 .quem .av{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--card3);color:var(--ac2);font-weight:700;font-size:13px;flex:none;border:1px solid var(--line2)}
@@ -153,7 +154,6 @@ label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--mu
 
 /* entrada */
 .login{max-width:380px;margin:9vh auto 0;padding:28px 26px}
-.login .marca{margin-bottom:18px}
 .login h3{font-size:18px;margin:0 0 4px}
 .login form{display:flex;flex-direction:column;gap:12px;margin-top:16px}
 .login .btn{width:100%;padding:11px}
@@ -161,7 +161,7 @@ label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--mu
 @media (max-width:700px){
   .hide-m{display:none}.so-m{display:block!important}
   .st{white-space:normal;line-height:1.25}
-  header{padding:10px 14px}.marca small,.quem span{display:none}
+  header{padding:10px 14px}.marca .painel,.quem span{display:none}.marca .logoimg{height:32px}
   main{padding:16px 12px 32px}
   th,td{padding:10px 8px}td.num{white-space:normal}table{font-size:13.5px}.st{font-size:11.5px;padding:2px 8px 2px 6px}
   .kpi .v{font-size:22px}.kpis{grid-template-columns:repeat(2,1fr);gap:10px}.kpis.din{grid-template-columns:1fr}
@@ -172,7 +172,7 @@ label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--mu
 </head>
 <body>
 <div class="topo">
-<header><div class="marca"><span class="logo">◢</span><div><b>AgroSat</b><small>Painel de licenças</small></div></div><span class="sp"></span>
+<header><div class="marca"><img class="logoimg" src="logo-topo.webp" alt="AgroSat" width="119" height="38"><span class="painel">Painel de licenças</span></div><span class="sp"></span>
   <div class="quem" id="quemBox" hidden><span class="av" id="av"></span><span id="quem"></span></div><button class="btn small" id="sair" hidden>Sair</button></header>
 <nav id="abas" hidden>
   <button data-a="painel" class="on">Painel</button><button data-a="clientes">Clientes</button>
@@ -211,8 +211,8 @@ label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--mu
 
   // ------------------------------------------------------------------ login
   function telaLogin(msg) {
-    $('abas').hidden = true; $('sair').hidden = true; $('quemBox').hidden = true; $('quem').textContent = '';
-    $('tela').innerHTML = `<div class="login card"><h3>Entrar como administrador</h3>
+    document.body.classList.add('fora'); $('abas').hidden = true; $('sair').hidden = true; $('quemBox').hidden = true; $('quem').textContent = '';
+    $('tela').innerHTML = `<div class="login card"><img class="logoimg" src="logo.webp" alt="AgroSat — pasto e lavoura por satélite" width="900" height="288"><h3>Entrar como administrador</h3>
       <p class="mut small" style="margin:0">${esc(msg || 'Só contas marcadas como administrador do AgroSat abrem este painel.')}</p>
       <form id="lf">
         <label>E-mail <input id="le" type="email" autocomplete="email" required></label>
@@ -233,7 +233,7 @@ label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--mu
     const { data: perfil } = await sb.from('profiles').select('is_platform_admin, full_name').eq('id', session.user.id).single();
     if (!perfil || !perfil.is_platform_admin) { await sb.auth.signOut(); return telaLogin('Esta conta não é administradora do AgroSat.'); }
     $('quem').textContent = session.user.email; $('av').textContent = (perfil.full_name || session.user.email || '?').trim().charAt(0).toUpperCase();
-    $('quemBox').hidden = false; $('sair').hidden = false; $('abas').hidden = false;
+    document.body.classList.remove('fora'); $('quemBox').hidden = false; $('sair').hidden = false; $('abas').hidden = false;
     await carregar(); mostrar(D.aba);
   }
   $('sair').onclick = async () => { await sb.auth.signOut(); telaLogin(); };
