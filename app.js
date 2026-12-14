@@ -18,6 +18,8 @@ const FONTES = {
   s2: { nome: 'Sentinel‑2 · 10 m · desde 2017', curto: 'Sentinel‑2', stac: CFG.stac, col: CFG.collection, res: 10, red: ['red', 'B04'], nir: ['nir', 'B08'], re: ['rededge1', 'B05'], qa: ['scl', 'SCL'], qaTipo: 'scl', vis: ['visual', 'TCI'], g: ['green', 'B03'], b: ['blue', 'B02'], nuvemQuery: true },
   ls: { nome: 'Landsat 5/7/8/9 · 30 m · desde 1984', curto: 'Landsat', stac: 'https://planetarycomputer.microsoft.com/api/stac/v1', col: 'landsat-c2-l2', res: 30, red: ['red'], nir: ['nir08'], re: null, qa: ['qa_pixel'], qaTipo: 'landsat', vis: null, g: ['green'], b: ['blue'], nuvemQuery: true, assinar: 'landsat-c2-l2' },
   cb: { nome: 'CBERS‑4A · 2 m · só cor real', curto: 'CBERS‑4A', stac: 'https://data.inpe.br/bdc/stac/v1', col: 'CB4A-WPM-PCA-FUSED-1', res: 2, soRGB: true, nuvemQuery: false },
+  // só para o relatório, quando o CBERS-4A não tem imagem da área: câmera pancromática do CBERS-4 (preto e branco, 5 m)
+  cb4p: { nome: 'CBERS‑4 · 5 m · preto e branco', curto: 'CBERS‑4', stac: 'https://data.inpe.br/bdc/stac/v1', col: 'CB4-PAN5M-L4-DN-1', res: 5, soRGB: true, nuvemQuery: false },
 };
 const fonteDe = it => FONTES[it._fonte || 's2'];
 // Landsat (Planetary Computer) exige um "token" gratuito na URL dos arquivos

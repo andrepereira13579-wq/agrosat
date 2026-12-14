@@ -83,7 +83,7 @@
   const ETAPAS = [
     ['car', 'CAR (SICAR)'], ['sigef', 'SIGEF / INCRA'], ['emb', 'Embargos IBAMA'], ['prodes', 'PRODES (INPE)'], ['deter', 'Alertas DETER (INPE)'],
     ['prot', 'Áreas protegidas e territórios'], ['fogo', 'Focos de queimada'], ['credito', 'Crédito rural (Sicor)'], ['aq', 'Áreas queimadas (5 anos)'], ['bioma', 'Bioma'],
-    ['uso', 'Uso e cobertura do solo'], ['u08', 'Vegetação nativa em 2008'], ['idade', 'Idade da pastagem'], ['cena', 'Imagem de satélite recente'], ['cbers', 'Imagem de 2 m (CBERS-4A)'], ['cob', 'Condição da cobertura (12 meses)'],
+    ['uso', 'Uso e cobertura do solo'], ['u08', 'Vegetação nativa em 2008'], ['idade', 'Idade da pastagem'], ['cena', 'Imagem de satélite recente'], ['cbers', 'Imagem de alta resolução'], ['cob', 'Condição da cobertura (12 meses)'],
     ['relevo', 'Relevo'], ['solo', 'Solo'], ['apt', 'Aptidão agrícola (Embrapa)'], ['clima', 'Climatologia'], ['entorno', 'Entorno, água e infraestrutura'], ['gd', 'Geração distribuída (ANEEL)'],
   ];
   async function coletar(f, aviso) {
@@ -110,7 +110,7 @@
       await rodar('idade', () => idadePastagem(f));
       await rodar('aq', () => queimadasNaFazenda(f));
       await rodar('cena', () => cenaRecente(f));
-      await rodar('cbers', () => cenaCBERS(f));
+      await rodar('cbers', () => cenaAltaRes(f));
       await rodar('cob', () => classificarCobertura(f));
       await rodar('relevo', () => TD.calcular());
     })();
@@ -436,12 +436,27 @@
         ${c.divStats ? tab(['Divisão', 'Área', 'NDVI', 'NDRE', 'Nuvem'], c.divStats.map(d => [esc(d.nome), ha(d.area), n1(d.ndvi, 2), n1(d.ndre, 2), fmt(d.nuvem * 100, 0) + '%'])) : ''}`);
     }
 
-    // ---- Imagem de 2 m (CBERS-4A) ----
+    // ---- Imagem de alta resolução: CBERS-4A; sem ela, CBERS-4 ou o mosaico Esri ----
     if (R.cbers) {
-      const mc = await mapa(f, { rasters: [{ url: renderCanvas(R.cbers, 'rgb', true), bounds: R.cbers.g.bounds, alpha: 1, suave: true }] });
-      pg('Imagem de alta resolução (CBERS-4A)', `Satélite brasileiro CBERS-4A (INPE), câmera WPM, 2 m em cor real · ${dBR(R.cbers.it.properties.datetime)}.`, `
-        ${fig(mc, 'Cinco vezes mais detalhe que o Sentinel-2: dá para ver estradas, cercas largas, aguadas, manchas de juquira e babaçu.')}
-        <p class="nota">O CBERS-4A passa a cada 31 dias e não tem máscara de nuvem: a imagem pode ser mais antiga que a do Sentinel-2 e ter nuvens. Serve para ver detalhes; os índices de vigor (NDVI) continuam vindo do Sentinel-2.</p>`);
+      const c = R.cbers, al = c.alta || { tipo: 'cb4a' };
+      const subst = al.faltou && al.faltou.length ? `<p class="nota">Sem imagem do CBERS-4A (2 m, cor real) para esta área: ${esc(al.faltou[0].replace(/^CBERS-4A: /, ''))}. No lugar dela, ${al.tipo === 'cb4' ? 'a imagem do CBERS-4' : 'o mosaico de alta resolução da Esri'}.</p>` : '';
+      if (al.tipo === 'esri') {
+        const me = await mapa(f, { W: 1200, H: 760 });
+        const quando = c.data ? `foto de ${dBR(c.data)}` : 'data da foto não informada pelo serviço';
+        pg('Imagem de alta resolução (mosaico Esri)', `Mosaico Esri World Imagery${c.origem ? ` (${esc(c.origem)})` : ''}${c.res ? `, ${fmt(c.res, c.res < 1 ? 1 : 0)} m` : ''} · ${quando}.`, `
+          ${fig(me, 'Fotos de satélites comerciais juntadas num mosaico: mostra estradas, cercas largas, aguadas, sedes e manchas de mata em detalhe.')}
+          ${subst}
+          <p class="nota">O mosaico não é atualizado a cada passagem: a foto pode ter alguns anos. Serve para ver detalhes; a situação atual da cobertura e os índices de vigor (NDVI) vêm do Sentinel-2.</p>`);
+      } else {
+        const mc = await mapa(f, { rasters: [{ url: renderCanvas(c, 'rgb', true), bounds: c.g.bounds, alpha: 1, suave: true }] });
+        if (al.tipo === 'cb4') pg('Imagem de alta resolução (CBERS-4)', `Satélite brasileiro CBERS-4 (INPE), câmera pancromática, 5 m em preto e branco · ${dBR(c.it.properties.datetime)}.`, `
+          ${fig(mc, 'Duas vezes mais detalhe que o Sentinel-2: dá para ver estradas, aguadas, sedes e manchas de mata.')}
+          ${subst}
+          <p class="nota">O CBERS-4 passa a cada 26 dias e o catálogo não informa nuvem: foi escolhida, entre as passagens recentes, a que tem menos nuvem sobre a área. Serve para ver detalhes; os índices de vigor (NDVI) continuam vindo do Sentinel-2.</p>`);
+        else pg('Imagem de alta resolução (CBERS-4A)', `Satélite brasileiro CBERS-4A (INPE), câmera WPM, 2 m em cor real · ${dBR(c.it.properties.datetime)}.`, `
+          ${fig(mc, 'Cinco vezes mais detalhe que o Sentinel-2: dá para ver estradas, cercas largas, aguadas, manchas de juquira e babaçu.')}
+          <p class="nota">O CBERS-4A passa a cada 31 dias e não tem máscara de nuvem: a imagem pode ser mais antiga que a do Sentinel-2 e ter nuvens. Serve para ver detalhes; os índices de vigor (NDVI) continuam vindo do Sentinel-2.</p>`);
+      }
     }
 
     // ---- Relevo ----

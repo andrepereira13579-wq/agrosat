@@ -297,6 +297,14 @@ async function climatologia(lon, lat) {
 }
 
 // ---------- Imagem de alta resolução: CBERS-4A WPM (INPE), 2 m em cor real ----------
+// cobertura da fazenda pela imagem (pixels com dado) e fração "estourada" (nuvem clara) no CBERS, que não tem máscara de nuvem
+function coberturaRGB(r) {
+  const d = r.rgb.data, m = r.g.mask; let n = 0, t = 0, claro = 0, max = 0;
+  for (let i = 0; i < m.length; i++) if (m[i]) { const v = d[0][i]; if (v > max) max = v; }
+  const lim = max > 4095 ? 0.85 * 65535 : max > 1023 ? 0.85 * 4095 : max > 255 ? 0.85 * 1023 : 0.85 * 255;
+  for (let i = 0; i < m.length; i++) if (m[i]) { t++; if (d[0][i] + d[1][i] + d[2][i] > 0) { n++; if (d[0][i] >= lim && d[1][i] >= lim && d[2][i] >= lim) claro++; } }
+  return { cobre: t ? n / t : 0, nuvem: n ? claro / n : 1 };
+}
 async function cenaCBERS(f) {
   if (f.area > 3000) throw new Error('área grande demais para a imagem de 2 m no celular');
   const hoje = new Date(), ini = new Date(hoje - 365 * 864e5);
@@ -304,11 +312,54 @@ async function cenaCBERS(f) {
   if (!cenas.length) throw new Error('nenhuma imagem CBERS-4A de 2 m com pouca nuvem no último ano');
   const ord = cenas.slice().sort((a, b) => b.properties.datetime.localeCompare(a.properties.datetime));
   for (const it of ord.slice(0, 4)) {
-    try {
-      const r = await processScene(it), d = r.rgb.data; let n = 0, t = 0;
-      for (let i = 0; i < r.g.mask.length; i++) if (r.g.mask[i]) { t++; if (d[0][i] + d[1][i] + d[2][i] > 0) n++; }
-      if (t && n / t > 0.9) return r;
-    } catch (e) { console.warn('CBERS', it.id, e.message); }
+    try { const r = await processScene(it); if (coberturaRGB(r).cobre > 0.9) return r; } catch (e) { console.warn('CBERS', it.id, e.message); }
   }
   throw new Error('as imagens CBERS-4A recentes não cobrem a área inteira');
+}
+// CBERS-4, câmera pancromática de 5 m (preto e branco): passa a cada 26 dias e cobre áreas onde o CBERS-4A não tem imagem.
+// O catálogo não informa nuvem: entre as 4 mais recentes que cobrem a área, fica a com menos pixels estourados de branco.
+async function cenaCBERS4(f) {
+  if (f.area > 8000) throw new Error('área grande demais para a imagem de 5 m no celular');
+  const hoje = new Date(), ini = new Date(hoje - 365 * 864e5);
+  const cenas = await stacSearch(f.polys, isoDay(ini), isoDay(hoje), 100, 30, 'cb4p');
+  if (!cenas.length) throw new Error('nenhuma imagem CBERS-4 de 5 m no último ano');
+  const ord = cenas.slice().sort((a, b) => b.properties.datetime.localeCompare(a.properties.datetime));
+  let melhor = null;
+  for (const it of ord.slice(0, 4)) {
+    try {
+      const r = await processScene(it), c = coberturaRGB(r);
+      if (c.cobre <= 0.9) continue;
+      r.nuvemEst = c.nuvem;
+      if (!melhor || c.nuvem < melhor.nuvemEst - 0.02) melhor = r;
+      if (c.nuvem < 0.02) break;   // limpa e mais recente: não precisa olhar as outras
+    } catch (e) { console.warn('CBERS-4', it.id, e.message); }
+  }
+  if (!melhor) throw new Error('as imagens CBERS-4 recentes não cobrem a área inteira');
+  if (melhor.nuvemEst > 0.3) throw new Error('as imagens CBERS-4 recentes estão cobertas de nuvem');
+  return melhor;
+}
+// Último recurso: mosaico de alta resolução da Esri (o mesmo fundo dos mapas), com a data e o satélite da foto quando o serviço informa
+async function cenaEsri(f) {
+  const b = bboxOf(f.polys), lon = (b[0] + b[2]) / 2, lat = (b[1] + b[3]) / 2, d = 0.01;
+  const info = { esri: true };
+  try {
+    const u = 'https://metadata.maptiles.arcgis.com/arcgis/rest/services/World_Imagery_Metadata/MapServer/identify?f=json&geometryType=esriGeometryPoint'
+      + `&geometry=${lon},${lat}&sr=4326&layers=all&tolerance=1&returnGeometry=false&mapExtent=${lon - d},${lat - d},${lon + d},${lat + d}&imageDisplay=800,800,96`;
+    const ct = new AbortController(), tm = setTimeout(() => ct.abort(), 15000);
+    const j = await (await fetch(u, { signal: ct.signal })).json(); clearTimeout(tm);
+    const at = (j.results || []).map(x => x.attributes || {}).filter(a => a.SRC_DATE || a.SRC_DATE2)
+      .sort((x, y) => (+x.SRC_RES || 99) - (+y.SRC_RES || 99))[0];
+    if (at) {
+      const sd = String(at.SRC_DATE || ''), dt = /^\d{8}$/.test(sd) ? `${sd.slice(0, 4)}-${sd.slice(4, 6)}-${sd.slice(6, 8)}` : at.SRC_DATE2 ? new Date(+at.SRC_DATE2).toISOString().slice(0, 10) : null;
+      Object.assign(info, { data: dt, res: +at.SRC_RES || null, origem: at.NICE_DESC || at.SRC_DESC || null });
+    }
+  } catch (e) { console.warn('Esri metadados', e.message); }
+  return info;
+}
+// Imagem de alta resolução do relatório: CBERS-4A (2 m, cor) → CBERS-4 (5 m, preto e branco) → mosaico Esri
+async function cenaAltaRes(f) {
+  const faltou = [];
+  try { const r = await cenaCBERS(f); r.alta = { tipo: 'cb4a' }; return r; } catch (e) { faltou.push(`CBERS-4A: ${e.message}`); }
+  try { const r = await cenaCBERS4(f); r.alta = { tipo: 'cb4', faltou }; return r; } catch (e) { faltou.push(`CBERS-4: ${e.message}`); }
+  const r = await cenaEsri(f); r.alta = { tipo: 'esri', faltou }; return r;
 }
