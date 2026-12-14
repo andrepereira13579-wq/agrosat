@@ -20,8 +20,16 @@ async function wfsAtributosNoPonto(ws, camada, lon, lat) {
   const els = [...doc.getElementsByTagNameNS('*', 'element')].filter(e => e.getAttribute('name') && e.getAttribute('type'));
   const props = els.filter(e => !/^gml:/i.test(e.getAttribute('type')) && e.getAttribute('name') !== camada).map(e => e.getAttribute('name'));
   if (!props.length) throw new Error('camada sem atributos');
+  // o filtro bbox do GeoServer do INPE compara só o retângulo envolvente de cada polígono (Balsas-MA caía na "Amazônia"):
+  // usa o polígono de verdade (CQL INTERSECTS) e só cai no bbox se o servidor recusar o filtro
+  const geo = (els.find(e => /^gml:/i.test(e.getAttribute('type'))) || { getAttribute: () => 'geom' }).getAttribute('name');
+  const base = `${TB}/${ws}/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=${tn}&outputFormat=application/json&maxFeatures=3&propertyName=${props.join(',')}`;
+  try {
+    const txt = await buscarTexto(`${base}&CQL_FILTER=${encodeURIComponent(`INTERSECTS(${geo},POINT(${lon} ${lat}))`)}`);
+    return (JSON.parse(txt).features || []).map(f => f.properties || {});
+  } catch (e) { console.warn('WFS no ponto (CQL)', e.message); }
   const e = 0.0003;
-  const txt = await buscarTexto(`${TB}/${ws}/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=${tn}&outputFormat=application/json&maxFeatures=3&propertyName=${props.join(',')}&bbox=${bboxStr([lon - e, lat - e, lon + e, lat + e])}`);
+  const txt = await buscarTexto(`${base}&bbox=${bboxStr([lon - e, lat - e, lon + e, lat + e])}`);
   return (JSON.parse(txt).features || []).map(f => f.properties || {});
 }
 const BIOMAS = [['Amazônia', /amaz/i], ['Cerrado', /cerrad/i], ['Caatinga', /caating/i], ['Mata Atlântica', /mata|atl[aâ]nt/i], ['Pantanal', /pantan/i], ['Pampa', /pampa/i]];
