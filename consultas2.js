@@ -316,50 +316,31 @@ async function cenaCBERS(f) {
   }
   throw new Error('as imagens CBERS-4A recentes não cobrem a área inteira');
 }
-// CBERS-4, câmera pancromática de 5 m (preto e branco): passa a cada 26 dias e cobre áreas onde o CBERS-4A não tem imagem.
-// O catálogo não informa nuvem: entre as 4 mais recentes que cobrem a área, fica a com menos pixels estourados de branco.
-async function cenaCBERS4(f) {
-  if (f.area > 8000) throw new Error('área grande demais para a imagem de 5 m no celular');
-  const hoje = new Date(), ini = new Date(hoje - 365 * 864e5);
-  const cenas = await stacSearch(f.polys, isoDay(ini), isoDay(hoje), 100, 30, 'cb4p');
-  if (!cenas.length) throw new Error('nenhuma imagem CBERS-4 de 5 m no último ano');
-  const ord = cenas.slice().sort((a, b) => b.properties.datetime.localeCompare(a.properties.datetime));
-  let melhor = null;
-  for (const it of ord.slice(0, 4)) {
-    try {
-      const r = await processScene(it), c = coberturaRGB(r);
-      if (c.cobre <= 0.9) continue;
-      r.nuvemEst = c.nuvem;
-      if (!melhor || c.nuvem < melhor.nuvemEst - 0.02) melhor = r;
-      if (c.nuvem < 0.02) break;   // limpa e mais recente: não precisa olhar as outras
-    } catch (e) { console.warn('CBERS-4', it.id, e.message); }
-  }
-  if (!melhor) throw new Error('as imagens CBERS-4 recentes não cobrem a área inteira');
-  if (melhor.nuvemEst > 0.3) throw new Error('as imagens CBERS-4 recentes estão cobertas de nuvem');
-  return melhor;
-}
-// Último recurso: mosaico de alta resolução da Esri (o mesmo fundo dos mapas), com a data e o satélite da foto quando o serviço informa
+// Sem CBERS-4A: mosaico de alta resolução da Esri (o mesmo fundo dos mapas), com a data e o satélite da foto quando o serviço informa
 async function cenaEsri(f) {
-  const b = bboxOf(f.polys), lon = (b[0] + b[2]) / 2, lat = (b[1] + b[3]) / 2, d = 0.01;
+  const b = bboxOf(f.polys), lon = (b[0] + b[2]) / 2, lat = (b[1] + b[3]) / 2;
   const info = { esri: true };
   try {
-    const u = 'https://metadata.maptiles.arcgis.com/arcgis/rest/services/World_Imagery_Metadata/MapServer/identify?f=json&geometryType=esriGeometryPoint'
-      + `&geometry=${lon},${lat}&sr=4326&layers=all&tolerance=1&returnGeometry=false&mapExtent=${lon - d},${lat - d},${lon + d},${lat + d}&imageDisplay=800,800,96`;
-    const ct = new AbortController(), tm = setTimeout(() => ct.abort(), 15000);
-    const j = await (await fetch(u, { signal: ct.signal })).json(); clearTimeout(tm);
-    const at = (j.results || []).map(x => x.attributes || {}).filter(a => a.SRC_DATE || a.SRC_DATE2)
-      .sort((x, y) => (+x.SRC_RES || 99) - (+y.SRC_RES || 99))[0];
-    if (at) {
+    // camadas de metadados do próprio World Imagery: 11 = fotos mostradas no nível 17 (o dos mapas do relatório); 12 e 10 = níveis vizinhos
+    for (const L of [11, 12, 10]) {
+      const u = `https://server.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/${L}/query?f=json&geometry=${lon},${lat}&geometryType=esriGeometryPoint`
+        + '&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=SRC_DATE,SRC_DATE2,SRC_RES,SRC_DESC,NICE_DESC&returnGeometry=false';
+      const ct = new AbortController(), tm = setTimeout(() => ct.abort(), 15000);
+      const j = await (await fetch(u, { signal: ct.signal })).json(); clearTimeout(tm);
+      const at = ((j.features || [])[0] || {}).attributes;
+      if (!at) continue;
       const sd = String(at.SRC_DATE || ''), dt = /^\d{8}$/.test(sd) ? `${sd.slice(0, 4)}-${sd.slice(4, 6)}-${sd.slice(6, 8)}` : at.SRC_DATE2 ? new Date(+at.SRC_DATE2).toISOString().slice(0, 10) : null;
-      Object.assign(info, { data: dt, res: +at.SRC_RES || null, origem: at.NICE_DESC || at.SRC_DESC || null });
+      const sat = { WV01: 'WorldView-1', WV02: 'WorldView-2', WV03: 'WorldView-3', WV04: 'WorldView-4', GE01: 'GeoEye-1', QB02: 'QuickBird', IK02: 'IKONOS' }[at.SRC_DESC] || at.SRC_DESC;
+      Object.assign(info, { data: dt, res: +at.SRC_RES || null, origem: [sat, at.NICE_DESC].filter(Boolean).join(', ') || null });
+      break;
     }
   } catch (e) { console.warn('Esri metadados', e.message); }
   return info;
 }
-// Imagem de alta resolução do relatório: CBERS-4A (2 m, cor) → CBERS-4 (5 m, preto e branco) → mosaico Esri
+// Imagem de alta resolução do relatório: CBERS-4A (2 m, cor) → mosaico Esri.
+// (O CBERS-4 pancromático de 5 m foi testado e descartado: arquivos de 224 MB sem blocos, com o índice no fim; o servidor do INPE leva mais de 90 s só para entregar o índice.)
 async function cenaAltaRes(f) {
   const faltou = [];
   try { const r = await cenaCBERS(f); r.alta = { tipo: 'cb4a' }; return r; } catch (e) { faltou.push(`CBERS-4A: ${e.message}`); }
-  try { const r = await cenaCBERS4(f); r.alta = { tipo: 'cb4', faltou }; return r; } catch (e) { faltou.push(`CBERS-4: ${e.message}`); }
   const r = await cenaEsri(f); r.alta = { tipo: 'esri', faltou }; return r;
 }

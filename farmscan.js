@@ -436,10 +436,10 @@
         ${c.divStats ? tab(['Divisão', 'Área', 'NDVI', 'NDRE', 'Nuvem'], c.divStats.map(d => [esc(d.nome), ha(d.area), n1(d.ndvi, 2), n1(d.ndre, 2), fmt(d.nuvem * 100, 0) + '%'])) : ''}`);
     }
 
-    // ---- Imagem de alta resolução: CBERS-4A; sem ela, CBERS-4 ou o mosaico Esri ----
+    // ---- Imagem de alta resolução: CBERS-4A; sem ela, o mosaico Esri ----
     if (R.cbers) {
       const c = R.cbers, al = c.alta || { tipo: 'cb4a' };
-      const subst = al.faltou && al.faltou.length ? `<p class="nota">Sem imagem do CBERS-4A (2 m, cor real) para esta área: ${esc(al.faltou[0].replace(/^CBERS-4A: /, ''))}. No lugar dela, ${al.tipo === 'cb4' ? 'a imagem do CBERS-4' : 'o mosaico de alta resolução da Esri'}.</p>` : '';
+      const subst = al.faltou && al.faltou.length ? `<p class="nota">Sem imagem do CBERS-4A (2 m, cor real) para esta área: ${esc(al.faltou[0].replace(/^CBERS-4A: /, ''))}. No lugar dela, o mosaico de alta resolução da Esri.</p>` : '';
       if (al.tipo === 'esri') {
         const me = await mapa(f, { W: 1200, H: 760 });
         const quando = c.data ? `foto de ${dBR(c.data)}` : 'data da foto não informada pelo serviço';
@@ -449,11 +449,7 @@
           <p class="nota">O mosaico não é atualizado a cada passagem: a foto pode ter alguns anos. Serve para ver detalhes; a situação atual da cobertura e os índices de vigor (NDVI) vêm do Sentinel-2.</p>`);
       } else {
         const mc = await mapa(f, { rasters: [{ url: renderCanvas(c, 'rgb', true), bounds: c.g.bounds, alpha: 1, suave: true }] });
-        if (al.tipo === 'cb4') pg('Imagem de alta resolução (CBERS-4)', `Satélite brasileiro CBERS-4 (INPE), câmera pancromática, 5 m em preto e branco · ${dBR(c.it.properties.datetime)}.`, `
-          ${fig(mc, 'Duas vezes mais detalhe que o Sentinel-2: dá para ver estradas, aguadas, sedes e manchas de mata.')}
-          ${subst}
-          <p class="nota">O CBERS-4 passa a cada 26 dias e o catálogo não informa nuvem: foi escolhida, entre as passagens recentes, a que tem menos nuvem sobre a área. Serve para ver detalhes; os índices de vigor (NDVI) continuam vindo do Sentinel-2.</p>`);
-        else pg('Imagem de alta resolução (CBERS-4A)', `Satélite brasileiro CBERS-4A (INPE), câmera WPM, 2 m em cor real · ${dBR(c.it.properties.datetime)}.`, `
+        pg('Imagem de alta resolução (CBERS-4A)', `Satélite brasileiro CBERS-4A (INPE), câmera WPM, 2 m em cor real · ${dBR(c.it.properties.datetime)}.`, `
           ${fig(mc, 'Cinco vezes mais detalhe que o Sentinel-2: dá para ver estradas, cercas largas, aguadas, manchas de juquira e babaçu.')}
           <p class="nota">O CBERS-4A passa a cada 31 dias e não tem máscara de nuvem: a imagem pode ser mais antiga que a do Sentinel-2 e ter nuvens. Serve para ver detalhes; os índices de vigor (NDVI) continuam vindo do Sentinel-2.</p>`);
       }
@@ -593,7 +589,7 @@
         ['Uso do solo e pastagem', A.uso ? A.uso.cit + (A.uso.m.alt ? ' (MapBiomas com downloads suspensos)' : '') : 'MapBiomas (10 m e 30 m)', 'pixels dentro do limite'],
         ['Vegetação em 2008', R.u08 ? (R.u08.fonte === 'tc' ? 'TerraClass 2008 (INPE / Embrapa, 30 m)' : R.u08.fonte === 'prodes' ? 'PRODES Brasil (INPE, 30 m, todos os biomas)' : 'MapBiomas Coleção 10 (30 m)') : 'Não consultado', 'pixels de vegetação nativa dentro do limite'],
         ['Imagem e vigor', 'Sentinel-2 (ESA/Copernicus, Earth Search)', 'imagem mais limpa dos últimos 4 meses'],
-        ['Imagem de 2 m', 'CBERS-4A WPM (INPE, Brazil Data Cube)', 'imagem mais recente com pouca nuvem que cobre a área'],
+        R.cbers && R.cbers.esri ? ['Imagem de alta resolução', 'Esri World Imagery (mosaico de satélites comerciais)', 'sem imagem CBERS-4A da área; foto do mosaico no centro do imóvel'] : ['Imagem de 2 m', 'CBERS-4A WPM (INPE, Brazil Data Cube)', 'imagem mais recente com pouca nuvem que cobre a área'],
         ['Condição da cobertura', 'Sentinel-2, série de 12 meses (10 m)', 'NDVI na seca e nas águas, por pixel; comparação com 3 anos antes'],
         ['Bioma', 'IBGE via INPE/TerraBrasilis', 'centro do imóvel'],
         ['Relevo', 'SRTM (Terrain Tiles, ~30 m)', 'declividade de Horn, classes Embrapa'],
