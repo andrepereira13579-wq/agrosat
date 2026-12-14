@@ -42,7 +42,7 @@ async function buscarTexto(url) {
   if (!r.ok) {
     let det = ''; try { det = (await r.text()).slice(0, 200); } catch (e) { }
     if (/não permitido/.test(det)) throw new Error(`a ponte ainda não libera ${host} (cole a versão nova da ponte no Cloudflare)`);
-    throw new Error(`base respondeu ${r.status}${r.status === 403 ? ' (o órgão recusou a consulta)' : [502, 503, 504].includes(r.status) ? ' (servidor do órgão fora do ar ou sobrecarregado; tentei 3 vezes — gere de novo mais tarde)' : ''}`);
+    throw new Error(`base respondeu ${r.status}${r.status === 403 ? ' (o órgão recusou a consulta)' : [502, 503, 504].includes(r.status) ? ' (servidor do órgão fora do ar ou sobrecarregado; tentei 3 vezes — gere de novo mais tarde)' : r.status >= 520 && r.status <= 530 ? ' (o servidor do órgão está fora do ar ou recusou a conexão; tente mais tarde)' : ''}`);
   }
   return r.text();
 }
@@ -101,11 +101,48 @@ async function carPorCodigo(cod) {
   cod = cod.trim().toUpperCase().replace(/\s+/g, '');
   const uf = cod.slice(0, 2);
   if (!UFS.includes(uf)) throw new Error('Código do CAR deve começar com a sigla do estado, ex.: MA-2110005-...');
-  const fc = await getGeo(carWFS(uf, `&CQL_FILTER=${encodeURIComponent(`cod_imovel='${cod}'`)}`));
-  if (!fc.features.length) throw new Error('CAR não encontrado. Confira o código.');
-  return fc.features[0];
+  let fs;
+  try { fs = (await getGeo(carWFS(uf, `&CQL_FILTER=${encodeURIComponent(`cod_imovel='${cod}'`)}`))).features; }
+  catch (e) {
+    console.warn('SICAR falhou:', e.message);
+    const n = CAR_CAMADA[uf]; if (n == null) throw e;
+    let j;
+    try { j = JSON.parse(await buscarTexto(`${ARC_CAR}/${n}/query?where=${encodeURIComponent(`cod_imovel='${cod.replace(/'/g, '')}' AND flg_ativo='t'`)}&outFields=*&returnGeometry=true&outSR=4326&f=json`)); }
+    catch (e2) { console.warn('CAR do IBAMA falhou:', e2.message); throw e; }
+    const g = esriParaGeoJSON(j).features; g.forEach(fixAxis); fs = carIbamaFormato(g);
+  }
+  if (!fs.length) throw new Error('CAR não encontrado. Confira o código.');
+  return fs[0];
 }
-async function carNaArea(b, uf) { return (await getGeo(carWFS(uf, `&bbox=${bboxStr(b)}`))).features; }
+// CAR: SICAR (oficial, atualizado) e, se falhar, a cópia nacional do CAR publicada pelo IBAMA no PAMGIA
+// (uma camada por estado, carga com data em dt_carga; traz versões antigas, por isso só as ativas).
+const ARC_CAR = 'https://pamgia.ibama.gov.br/server/rest/services/CAR_NACIONAL/' + encodeURIComponent('Cadastro_Ambiental_Rural__Área_Imóvel_') + '/FeatureServer';
+const CAR_CAMADA = { TO: 0, SP: 1, SE: 2, SC: 3, RS: 4, RR: 5, RO: 6, RN: 7, RJ: 8, PR: 9, PI: 10, PE: 11, PB: 12, PA: 13, MT: 14, MS: 15, MG: 16, MA: 17, GO: 18, ES: 19, DF: 20, CE: 21, BA: 22, AP: 23, AM: 24, AL: 25, AC: 26 };
+const msData = v => v ? new Date(v).toISOString().slice(0, 10) : null;
+async function carIbamaNaArea(b, uf) {
+  const n = CAR_CAMADA[String(uf || '').toUpperCase()];
+  if (n == null) throw new Error('estado sem camada do CAR no IBAMA');
+  const vistos = new Set();
+  const fs = (await arcgisNaArea(`${ARC_CAR}/${n}`, b)).filter(f => pick(f.properties, 'flg_ativo') === 't' && !vistos.has(f.properties.cod_imovel) && vistos.add(f.properties.cod_imovel));
+  return carIbamaFormato(fs);
+}
+function carIbamaFormato(fs) {
+  let carga = null;
+  const out = fs.map(f => {
+    const p = f.properties; if (p.dt_carga && (!carga || p.dt_carga > carga)) carga = p.dt_carga;
+    return { ...f, properties: { cod_imovel: p.cod_imovel, status_imovel: p.ind_status_imovel, tipo_imovel: p.ind_tipo_imovel, area: p.num_area_imovel,
+      m_fiscal: p.num_modulo_fiscal, mod_fiscal: p.num_modulo_fiscal, municipio: p.nom_municipio, uf: p.cod_uf, dat_criacao: msData(p.dat_criacao), dat_atualizacao: msData(p.dat_atualizacao), _fonte: 'ibama' } };
+  });
+  out._reserva = `SICAR fora do ar; usei a cópia do CAR publicada pelo IBAMA${carga ? ' (carga de ' + new Date(carga).toLocaleDateString('pt-BR') + ')' : ''}. Imóveis cadastrados ou alterados depois dessa data podem não aparecer.`;
+  return out;
+}
+async function carNaArea(b, uf) {
+  try { return (await getGeo(carWFS(uf, `&bbox=${bboxStr(b)}`))).features; }
+  catch (e) {
+    console.warn('SICAR falhou:', e.message);
+    try { return await carIbamaNaArea(b, uf); } catch (e2) { console.warn('CAR do IBAMA falhou:', e2.message); throw e; }
+  }
+}
 async function carNoPonto(lon, lat, uf) {
   const d = 0.0008, fs = await carNaArea([lon - d, lat - d, lon + d, lat + d], uf);
   const pt = turf.point([lon, lat]);
@@ -358,6 +395,7 @@ const RENDER = {
     }).addTo(DL.group));
     const outros = rows.filter(r => r !== proprio && r.oh > 0.5);
     let nivel = 'ok', resumo;
+    const reserva = feats._reserva ? ` <i>(${esc(feats._reserva)})</i>` : '';
     if (!rows.length) { nivel = 'alerta'; resumo = 'Nenhum CAR encontrado sobre esta área.'; }
     else {
       resumo = proprio ? `CAR <b>${esc(proprio.cod)}</b> · ${STATUS_CAR[proprio.st] || proprio.st || 'situação não informada'} · ${ha(proprio.area)} declarados${proprio.mun ? ' · ' + esc(proprio.mun) : ''}.` : 'Nenhum CAR cobre a maior parte da área.';
@@ -365,6 +403,7 @@ const RENDER = {
       else if (proprio && proprio.st === 'PE') nivel = 'alerta';
       if (outros.length) { nivel = nivel === 'grave' ? 'grave' : 'alerta'; resumo += ` <b>${outros.length} outro(s) CAR sobreposto(s)</b>, somando ${ha(outros.reduce((s, r) => s + r.oh, 0))} dentro da área.`; }
     }
+    resumo += reserva;
     return { nivel, resumo, detalhes: rows.length ? tabela(['Código CAR', 'Situação', 'Área declarada', 'Sobre a fazenda'], rows.map(r => [esc(r.cod), STATUS_CAR[r.st] || esc(r.st), ha(r.area), `${ha(Math.min(r.oh, areaF))} (${fmt(Math.min(100, r.oh / areaF * 100), 0)}%)`])) : '' };
   },
   sigef(feats, F) {

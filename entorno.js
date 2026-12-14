@@ -121,20 +121,24 @@ async function consultarTema(T, F) {
   }
   if (!alvo.length && T.reserva) alvo = [].concat(T.reserva).map(x => typeof x === 'string' ? { url: x, nome: 'reserva' } : x);
   if (!alvo.length) throw erro || new Error('camada não encontrada no catálogo do órgão');
-  const feats = [];
-  for (const c of alvo) { try { feats.push(...(await arcgisNaArea(c.url, b)).map(f => (f.properties._camada = c.nome, f))); } catch (e) { console.warn(T.k, c.url, e.message); } }
+  const feats = []; let ok = 0, erroC = null;
+  for (const c of alvo) { try { feats.push(...(await arcgisNaArea(c.url, b)).map(f => (f.properties._camada = c.nome, f))); ok++; } catch (e) { erroC = e; console.warn(T.k, c.url, e.message); } }
+  if (!ok) throw erroC;   // nenhuma camada respondeu: "não consultado", não "nada por perto"
   return montar(feats, alvo);
 }
 
 // ---------- IPHAN: sítios arqueológicos (GeoServer) ----------
 async function sitiosArqueologicos(F) {
   const b = turf.bbox(turf.buffer(F, 5, { units: 'kilometers' })), out = [];
+  let falhas = 0, erro;
   for (const tn of ['SICG:sitios', 'SICG:sitios_pol']) {
     try {
       const fc = await getGeo(`https://portal.iphan.gov.br/geoserver/SICG/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=${tn}&outputFormat=application/json&srsName=EPSG:4326&maxFeatures=300&bbox=${bboxStr(b)}`);
       out.push(...fc.features);
-    } catch (e) { console.warn('IPHAN', tn, e.message); }
+    } catch (e) { console.warn('IPHAN', tn, e.message); falhas++; erro = erro || e; }
   }
+  // as duas camadas falharam: é "não consultado", não "nenhum sítio"
+  if (falhas === 2) throw erro;
   return out.map(ft => ({ ft, nome: nomeDe(ft.properties), det: '', km: distKmFeicao(F, ft) })).filter(x => x.km <= 5).sort((a, b) => a.km - b.km);
 }
 
