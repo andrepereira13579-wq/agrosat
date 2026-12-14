@@ -7,54 +7,178 @@
 <title>AgroSat · Licenças</title>
 <link rel="icon" href="icone-192.png">
 <style>
-:root{--bg:#0f1712;--card:#16211a;--card2:#1c2a21;--line:#2a3a2f;--tx:#e8efe9;--mut:#9db0a2;--ok:#3ecf72;--warn:#f2c14e;--bad:#ef5b5b;--info:#5aa9e6;--acc:#3ecf72}
+/* Mesma paleta do app (style.css), para o painel parecer parte do AgroSat */
+:root{--bg:#0d1510;--bg2:#0a110d;--card:#121d16;--card2:#18261d;--card3:#1e2f24;--line:#24382b;--line2:#2f4838;
+  --tx:#e8f0ea;--mut:#9db3a4;--mut2:#7d9585;--ok:#3ecf6e;--ac2:#a6e36a;--warn:#f2c14e;--org:#ff9f5a;--bad:#ff6b6b;--info:#5aa9e6;--acc:#3ecf6e;
+  --r:14px;--sh:0 1px 0 rgba(255,255,255,.03) inset,0 8px 24px rgba(0,0,0,.25)}
 *{box-sizing:border-box}
-body{margin:0;font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx)}
-header{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
-header b{font-size:17px}header .logo{color:var(--acc);font-size:20px}
-header .sp{flex:1}header small{color:var(--mut)}
-nav{display:flex;gap:6px;padding:10px 16px;overflow:auto;border-bottom:1px solid var(--line)}
-nav button{background:none;border:1px solid var(--line);color:var(--mut);padding:7px 12px;border-radius:999px;cursor:pointer;white-space:nowrap;font:inherit}
-nav button.on{background:var(--acc);color:#05210f;border-color:var(--acc);font-weight:600}
-main{padding:16px;max-width:1200px;margin:auto}
-.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:16px}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
-.kpi .v{font-size:24px;font-weight:700}.kpi .l{color:var(--mut);font-size:13px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
-.card h3{margin:0 0 10px;font-size:16px}
+html{color-scheme:dark}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);-webkit-font-smoothing:antialiased}
+.num,td.num,.kpi .v{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+/* cabeçalho e abas */
+.topo{position:sticky;top:0;z-index:5;background:rgba(10,17,13,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header{display:flex;align-items:center;gap:12px;padding:12px 20px;max-width:1240px;margin:auto}
+.marca{display:flex;align-items:center;gap:10px}
+.marca .logo{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#1f5a33,#0f2a19);color:var(--acc);font-size:17px;border:1px solid var(--line2)}
+.marca b{font-size:16px;letter-spacing:.2px;display:block;line-height:1.15}
+.marca small{color:var(--mut);font-size:12px}
+header .sp{flex:1}
+.quem{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:13px;min-width:0}
+.quem .av{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--card3);color:var(--ac2);font-weight:700;font-size:13px;flex:none;border:1px solid var(--line2)}
+.quem span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px}
+nav{display:flex;gap:2px;padding:0 14px;overflow-x:auto;max-width:1240px;margin:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{background:none;border:0;border-bottom:2px solid transparent;color:var(--mut);padding:10px 12px 11px;cursor:pointer;white-space:nowrap;font:inherit;font-size:14px;font-weight:500}
+nav button:hover{color:var(--tx)}
+nav button.on{color:var(--tx);border-bottom-color:var(--acc);font-weight:600}
+
+main{padding:22px 20px 40px;max-width:1240px;margin:auto}
+.tit{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 18px}
+.tit h1{margin:0;font-size:22px;letter-spacing:-.2px}
+.tit p{margin:2px 0 0;color:var(--mut);font-size:13.5px}
+
+/* indicadores */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:14px}
+.kpis.din{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;position:relative;overflow:hidden}
+.kpi .l{color:var(--mut);font-size:12.5px;display:flex;align-items:center;gap:7px}
+.kpi .l i{width:8px;height:8px;border-radius:50%;background:var(--mut2);flex:none}
+.kpi .v{font-size:26px;font-weight:700;margin-top:4px;line-height:1.15;letter-spacing:-.3px}
+.kpi .s{color:var(--mut2);font-size:12px;margin-top:2px}
+.kpis.din .kpi{background:linear-gradient(160deg,var(--card2),var(--card))}
+.kpis.din .kpi .v{font-size:28px}
+
+/* cartões */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;margin-bottom:14px}
+.card h3{margin:0 0 12px;font-size:15px;font-weight:650;display:flex;align-items:center;gap:8px}
+.card h3 .mut{font-weight:400}
+.card.tab{padding:0;overflow:hidden}
+.card.tab>h3{padding:16px 18px 0}
+.duas{display:grid;grid-template-columns:3fr 2fr;gap:14px}
+@media (max-width:900px){.duas{grid-template-columns:1fr}}
+
+/* tabelas */
+.tw{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
-th{color:var(--mut);font-weight:600;font-size:12.5px}
-tr.cl{cursor:pointer}tr.cl:hover{background:var(--card2)}
-.st{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600}
-.st.ativa{background:#1f4d2e;color:#8ef0b0}.st.teste{background:#1d3a52;color:#9fd0ff}.st.pendente{background:#4d3f17;color:#ffd98a}
-.st.suspensa{background:#4d2a17;color:#ffb38a}.st.expirada{background:#4d1d1d;color:#ff9c9c}.st.cancelada{background:#333;color:#bbb}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--mut);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.5px;background:var(--bg2);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;white-space:nowrap}
+tr.cl{cursor:pointer;transition:background .12s}
+tr.cl:hover{background:var(--card2)}
+tr.tot td{background:var(--bg2);font-weight:600}
+.cli b{display:block}
+.cli span{color:var(--mut);font-size:12.5px}
+.cli em{font-style:normal;color:var(--warn)}
+.so-m{display:none!important}
+.uso{display:flex;flex-direction:column;gap:2px;font-size:12.5px;color:var(--mut);white-space:nowrap}
+
+/* etiquetas de situação */
+.st{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;border:1px solid transparent}
+.st::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.st.ativa{background:rgba(62,207,110,.12);color:#7fe8a4;border-color:rgba(62,207,110,.25)}
+.st.teste{background:rgba(90,169,230,.12);color:#9fd0ff;border-color:rgba(90,169,230,.25)}
+.st.pendente{background:rgba(242,193,78,.12);color:#ffd98a;border-color:rgba(242,193,78,.25)}
+.st.suspensa{background:rgba(255,159,90,.12);color:#ffbd8f;border-color:rgba(255,159,90,.25)}
+.st.expirada{background:rgba(255,107,107,.12);color:#ffa3a3;border-color:rgba(255,107,107,.25)}
+.st.cancelada{background:rgba(255,255,255,.06);color:#b8c2bb;border-color:rgba(255,255,255,.12)}
+.prazo{font-size:12px;color:var(--mut)}
+.prazo.perto{color:var(--warn)}.prazo.venceu{color:var(--bad)}
+
+/* formulários e botões */
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-input,select,textarea{background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit}
-input[type=checkbox]{width:auto}
-label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
-.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
-.btn{background:var(--card2);border:1px solid var(--line);color:var(--tx);padding:8px 12px;border-radius:8px;cursor:pointer;font:inherit}
-.btn.p{background:var(--acc);border-color:var(--acc);color:#05210f;font-weight:600}
-.btn.r{border-color:#7a3434;color:#ff9c9c}.btn.w{border-color:#7a6434;color:#ffd98a}
-.btn:disabled{opacity:.5}
+.filtros{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.filtros .busca{flex:1;min-width:200px;position:relative}
+.filtros .busca input{width:100%;padding-left:34px}
+.filtros .busca::before{content:"⌕";position:absolute;left:12px;top:50%;transform:translateY(-52%);color:var(--mut);font-size:17px;pointer-events:none}
+input,select,textarea{background:var(--bg2);color:var(--tx);border:1px solid var(--line2);border-radius:10px;padding:9px 11px;font:inherit;font-size:14px;min-width:0;transition:border-color .12s}
+input:hover,select:hover,textarea:hover{border-color:#3d5a47}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--acc);box-shadow:0 0 0 3px rgba(62,207,110,.15)}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--acc);padding:0}
+textarea{resize:vertical}
+label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--mut);font-weight:500}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--card2);border:1px solid var(--line2);color:var(--tx);padding:9px 14px;border-radius:10px;cursor:pointer;font:inherit;font-size:14px;font-weight:500;white-space:nowrap;transition:background .12s,border-color .12s}
+.btn:hover{background:var(--card3);border-color:#3d5a47}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#06210f;font-weight:650}
+.btn.p:hover{background:#5ad988}
+.btn.r{color:#ffa3a3;border-color:rgba(255,107,107,.35)}.btn.r:hover{background:rgba(255,107,107,.1)}
+.btn.w{color:#ffd98a;border-color:rgba(242,193,78,.35)}.btn.w:hover{background:rgba(242,193,78,.1)}
+.btn.small{padding:5px 10px;font-size:12.5px}
+.btn:disabled{opacity:.5;cursor:default}
+.acoes{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
 .mut{color:var(--mut)}.small{font-size:12.5px}
-.bar{height:10px;background:var(--acc);border-radius:5px}
-#drawer{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;z-index:20}
-#drawer .pane{position:absolute;right:0;top:0;bottom:0;width:min(560px,100%);background:var(--bg);border-left:1px solid var(--line);overflow:auto;padding:16px}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);padding:10px 16px;border-radius:10px;display:none;z-index:30;max-width:90%}
-#toast.err{border-color:var(--bad);color:#ffb0b0}
-.login{max-width:360px;margin:60px auto}
-.hist{border-left:2px solid var(--line);padding-left:10px;margin:6px 0}
-@media (max-width:700px){.hide-m{display:none}th,td{padding:7px 4px}}
+.nota{color:var(--mut);font-size:12.5px;margin:10px 0 0}
+
+/* gráficos de barras */
+.barras{display:flex;flex-direction:column;gap:9px}
+.barra{display:grid;grid-template-columns:minmax(70px,120px) 1fr auto;gap:10px;align-items:center;font-size:13.5px}
+.barra .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.barra .t{height:10px;background:var(--bg2);border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.bar{height:100%;background:linear-gradient(90deg,#2a9b52,var(--acc));border-radius:6px;min-width:3px}
+.barra b{font-variant-numeric:tabular-nums;font-weight:600;font-size:13px;min-width:24px;text-align:right}
+
+/* gaveta de detalhes */
+#drawer{position:fixed;inset:0;background:rgba(3,8,5,.6);display:none;z-index:20;backdrop-filter:blur(2px)}
+#drawer .pane{position:absolute;right:0;top:0;bottom:0;width:min(600px,100%);background:var(--bg);border-left:1px solid var(--line);overflow:auto;box-shadow:-16px 0 40px rgba(0,0,0,.4);animation:entra .18s ease-out}
+@keyframes entra{from{transform:translateX(24px);opacity:.4}to{transform:none;opacity:1}}
+.dcab{position:sticky;top:0;z-index:2;display:flex;align-items:flex-start;gap:12px;padding:16px 20px;background:rgba(13,21,16,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.dcab .x{margin-left:auto;flex:none}
+.dcorpo{padding:16px 20px 30px}
+.dcorpo h2{margin:0;font-size:19px}
+.meta{margin:4px 0 0;color:var(--mut);font-size:12.5px}
+.resumo{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.resumo div{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+.resumo small{display:block;color:var(--mut);font-size:11.5px;text-transform:uppercase;letter-spacing:.4px}
+.resumo b{font-size:14.5px;font-variant-numeric:tabular-nums}
+.hist{position:relative;padding:0 0 12px 18px;margin:0}
+.hist::before{content:"";position:absolute;left:4px;top:7px;width:7px;height:7px;border-radius:50%;background:var(--acc)}
+.hist::after{content:"";position:absolute;left:7px;top:18px;bottom:0;width:1px;background:var(--line2)}
+.hist:last-child::after{display:none}
+
+/* planos */
+.recursos{display:flex;flex-wrap:wrap;gap:6px}
+.recursos label{flex-direction:row;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--line2);border-radius:999px;font-size:12.5px;color:var(--mut);cursor:pointer;background:var(--bg2)}
+.recursos label:has(input:checked){border-color:rgba(62,207,110,.45);color:var(--tx);background:rgba(62,207,110,.08)}
+.recursos input{width:14px;height:14px}
+.chave{flex-direction:row;align-items:center;gap:8px;font-size:13px;color:var(--tx);cursor:pointer}
+.sub{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px;font-weight:600;margin:16px 0 8px}
+
+/* avisos */
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--card2);border:1px solid var(--line2);border-left:3px solid var(--acc);padding:11px 16px;border-radius:10px;display:none;z-index:30;max-width:min(520px,92%);box-shadow:var(--sh);font-size:14px}
+#toast.err{border-left-color:var(--bad);color:#ffc2c2}
+.vazio{color:var(--mut);text-align:center;padding:26px 10px;font-size:14px}
+
+/* entrada */
+.login{max-width:380px;margin:9vh auto 0;padding:28px 26px}
+.login .marca{margin-bottom:18px}
+.login h3{font-size:18px;margin:0 0 4px}
+.login form{display:flex;flex-direction:column;gap:12px;margin-top:16px}
+.login .btn{width:100%;padding:11px}
+
+@media (max-width:700px){
+  .hide-m{display:none}.so-m{display:block!important}
+  .st{white-space:normal;line-height:1.25}
+  header{padding:10px 14px}.marca small,.quem span{display:none}
+  main{padding:16px 12px 32px}
+  th,td{padding:10px 8px}td.num{white-space:normal}table{font-size:13.5px}.st{font-size:11.5px;padding:2px 8px 2px 6px}
+  .kpi .v{font-size:22px}.kpis{grid-template-columns:repeat(2,1fr);gap:10px}.kpis.din{grid-template-columns:1fr}
+  .tit h1{font-size:19px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header><span class="logo">◢</span><b>AgroSat · Licenças</b><span class="sp"></span><small id="quem"></small><button class="btn" id="sair" hidden>Sair</button></header>
+<div class="topo">
+<header><div class="marca"><span class="logo">◢</span><div><b>AgroSat</b><small>Painel de licenças</small></div></div><span class="sp"></span>
+  <div class="quem" id="quemBox" hidden><span class="av" id="av"></span><span id="quem"></span></div><button class="btn small" id="sair" hidden>Sair</button></header>
 <nav id="abas" hidden>
   <button data-a="painel" class="on">Painel</button><button data-a="clientes">Clientes</button>
   <button data-a="pagamentos">Pagamentos</button><button data-a="planos">Planos</button><button data-a="config">Configurações</button>
 </nav>
+</div>
 <main id="tela"></main>
 <div id="drawer"><div class="pane" id="det"></div></div>
 <div id="toast"></div>
@@ -73,6 +197,9 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)
   const dias = v => v ? Math.ceil((new Date(v) - Date.now()) / 864e5) : null;
   const SIT = { ativa: 'Ativa', teste: 'Em teste', pendente: 'Pendente de pagamento', suspensa: 'Suspensa', expirada: 'Expirada', cancelada: 'Cancelada' };
   const st = s => `<span class="st ${esc(s)}">${esc(SIT[s] || s || 'sem licença')}</span>`;
+  const tit = (h, p, extra) => `<div class="tit"><div><h1>${h}</h1>${p ? `<p>${p}</p>` : ''}</div>${extra || ''}</div>`;
+  const prazo = v => { const d = dias(v); if (d == null) return ''; return `<span class="prazo ${d < 0 ? 'venceu' : d <= 7 ? 'perto' : ''}">${d < 0 ? 'venceu há ' + -d + ' dia(s)' : d === 0 ? 'vence hoje' : 'em ' + d + ' dia(s)'}</span>`; };
+  const barras = (L, fmt) => `<div class="barras">${L.map(([k, v, mx]) => `<div class="barra"><span class="n" title="${esc(k)}">${esc(k)}</span><div class="t"><div class="bar" style="width:${v / mx * 100}%"></div></div><b>${fmt ? fmt(v) : v}</b></div>`).join('')}</div>`;
   const toast = (m, err) => { const t = $('toast'); t.textContent = m; t.className = err ? 'err' : ''; t.style.display = 'block'; clearTimeout(t._t); t._t = setTimeout(() => t.style.display = 'none', err ? 6000 : 3000); };
   const erroTxt = e => { const m = (e && (e.message || e.error_description)) || String(e); return /apenas o administrador/.test(m) ? 'Esta conta não é administradora do AgroSat.' : /failed to fetch/i.test(m) ? 'Sem conexão com o servidor.' : m; };
 
@@ -84,13 +211,13 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)
 
   // ------------------------------------------------------------------ login
   function telaLogin(msg) {
-    $('abas').hidden = true; $('sair').hidden = true; $('quem').textContent = '';
+    $('abas').hidden = true; $('sair').hidden = true; $('quemBox').hidden = true; $('quem').textContent = '';
     $('tela').innerHTML = `<div class="login card"><h3>Entrar como administrador</h3>
-      <form id="lf" class="grid2" style="grid-template-columns:1fr">
+      <p class="mut small" style="margin:0">${esc(msg || 'Só contas marcadas como administrador do AgroSat abrem este painel.')}</p>
+      <form id="lf">
         <label>E-mail <input id="le" type="email" autocomplete="email" required></label>
         <label>Senha <input id="ls" type="password" autocomplete="current-password" required></label>
         <button class="btn p">Entrar</button>
-        <p class="mut small">${esc(msg || 'Só contas marcadas como administrador do AgroSat abrem este painel.')}</p>
       </form></div>`;
     $('lf').onsubmit = async ev => {
       ev.preventDefault();
@@ -105,7 +232,8 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)
     if (!session) return telaLogin();
     const { data: perfil } = await sb.from('profiles').select('is_platform_admin, full_name').eq('id', session.user.id).single();
     if (!perfil || !perfil.is_platform_admin) { await sb.auth.signOut(); return telaLogin('Esta conta não é administradora do AgroSat.'); }
-    $('quem').textContent = session.user.email; $('sair').hidden = false; $('abas').hidden = false;
+    $('quem').textContent = session.user.email; $('av').textContent = (perfil.full_name || session.user.email || '?').trim().charAt(0).toUpperCase();
+    $('quemBox').hidden = false; $('sair').hidden = false; $('abas').hidden = false;
     await carregar(); mostrar(D.aba);
   }
   $('sair').onclick = async () => { await sb.auth.signOut(); telaLogin(); };
@@ -141,42 +269,50 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)
     const porPlano = {}; C.forEach(c => { if (c.situacao !== 'cancelada') porPlano[c.plano_nome || 'sem plano'] = (porPlano[c.plano_nome || 'sem plano'] || 0) + 1; });
     const maxP = Math.max(1, ...Object.values(porPlano));
     const prox = C.filter(c => ['ativa', 'teste'].includes(c.situacao) && c.vence && dias(c.vence) <= 30).sort((a, b) => new Date(a.vence) - new Date(b.vence));
-    $('tela').innerHTML = `
-      <div class="kpis">
-        <div class="kpi"><div class="v">${C.length}</div><div class="l">clientes</div></div>
-        <div class="kpi"><div class="v" style="color:var(--ok)">${n('ativa')}</div><div class="l">licenças ativas</div></div>
-        <div class="kpi"><div class="v" style="color:var(--info)">${n('teste')}</div><div class="l">em teste</div></div>
-        <div class="kpi"><div class="v" style="color:var(--warn)">${n('pendente')}</div><div class="l">pendentes de pagamento</div></div>
-        <div class="kpi"><div class="v" style="color:#ffb38a">${n('suspensa')}</div><div class="l">suspensas</div></div>
-        <div class="kpi"><div class="v" style="color:var(--bad)">${n('expirada')}</div><div class="l">vencidas</div></div>
-        <div class="kpi"><div class="v">${brl(mrr)}</div><div class="l">receita recorrente/mês${semPreco ? ` · ${semPreco} sem preço definido` : ''}</div></div>
-        <div class="kpi"><div class="v">${brl(mes)}</div><div class="l">recebido neste mês</div></div>
+    const kpi = (v, l, cor) => `<div class="kpi"><div class="l"><i style="background:${cor}"></i>${l}</div><div class="v">${v}</div></div>`;
+    const mesNome = new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+    $('tela').innerHTML = tit('Painel', 'Visão geral dos clientes, das licenças e da receita.') + `
+      <div class="kpis din">
+        <div class="kpi"><div class="l"><i style="background:var(--ac2)"></i>Receita recorrente por mês</div><div class="v">${brl(mrr)}</div>
+          <div class="s">${ativas.length} licença(s) ativa(s)${semPreco ? ` · ${semPreco} sem preço definido` : ''}</div></div>
+        <div class="kpi"><div class="l"><i style="background:var(--ac2)"></i>Recebido neste mês</div><div class="v">${brl(mes)}</div>
+          <div class="s">${esc(mesNome)} · pagamentos confirmados</div></div>
       </div>
-      <div class="card"><h3>Próximos vencimentos (30 dias)</h3>
-        ${prox.length ? `<table><tr><th>Cliente</th><th>Plano</th><th>Situação</th><th>Vence</th></tr>
-          ${prox.map(c => `<tr class="cl" data-o="${c.organization_id}"><td>${esc(c.cliente)}</td><td>${esc(c.plano_nome)}</td><td>${st(c.situacao)}</td><td>${dt(c.vence)} <span class="mut small">(${dias(c.vence) < 0 ? 'venceu há ' + -dias(c.vence) : 'em ' + dias(c.vence)} dia(s))</span></td></tr>`).join('')}</table>`
-          : '<p class="mut">Nenhuma licença vence nos próximos 30 dias.</p>'}</div>
+      <div class="kpis">
+        ${kpi(C.length, 'Clientes', 'var(--tx)')}
+        ${kpi(n('ativa'), 'Ativas', 'var(--ok)')}
+        ${kpi(n('teste'), 'Em teste', 'var(--info)')}
+        ${kpi(n('pendente'), 'Pendentes de pagamento', 'var(--warn)')}
+        ${kpi(n('suspensa'), 'Suspensas', 'var(--org)')}
+        ${kpi(n('expirada'), 'Vencidas', 'var(--bad)')}
+      </div>
+      <div class="duas">
+      <div class="card tab"><h3>Próximos vencimentos <span class="mut small">30 dias</span></h3>
+        ${prox.length ? `<div class="tw" style="margin-top:12px"><table><tr><th>Cliente</th><th class="hide-m">Plano</th><th>Situação</th><th>Vence</th></tr>
+          ${prox.map(c => `<tr class="cl" data-o="${c.organization_id}"><td><b>${esc(c.cliente)}</b></td><td class="hide-m">${esc(c.plano_nome)}</td><td>${st(c.situacao)}</td><td class="num">${dt(c.vence)}<br>${prazo(c.vence)}</td></tr>`).join('')}</table></div>`
+          : '<p class="vazio">Nenhuma licença vence nos próximos 30 dias.</p>'}</div>
       <div class="card"><h3>Clientes por plano</h3>
-        ${Object.entries(porPlano).map(([k, v]) => `<div class="row" style="margin:6px 0;flex-wrap:nowrap"><span style="width:110px;flex:none">${esc(k)}</span><div class="bar" style="width:${v / maxP * 60}%"></div><b>${v}</b></div>`).join('') || '<p class="mut">Sem clientes.</p>'}</div>`;
+        ${Object.keys(porPlano).length ? barras(Object.entries(porPlano).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, v, maxP])) : '<p class="vazio">Sem clientes.</p>'}</div>
+      </div>`;
     ligarLinhas();
   }
 
   // ------------------------------------------------------------------ clientes
   function clientes() {
-    $('tela').innerHTML = `
-      <div class="row" style="margin-bottom:12px">
-        <input id="busca" placeholder="Buscar nome ou e-mail" style="flex:1;min-width:180px">
-        <select id="fsit"><option value="">Todas as situações</option>${Object.entries(SIT).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
-        <button class="btn p" id="novo">+ Novo cliente</button>
-      </div><div class="card" style="padding:4px 8px"><table id="tcl"></table></div>`;
+    $('tela').innerHTML = tit('Clientes', `${D.clientes.length} cliente(s) cadastrado(s). Toque em um para ver detalhes, renovar ou registrar pagamento.`,
+        '<button class="btn p" id="novo">+ Novo cliente</button>') + `
+      <div class="filtros">
+        <div class="busca"><input id="busca" type="search" placeholder="Buscar por nome ou e-mail" aria-label="Buscar cliente"></div>
+        <select id="fsit" aria-label="Filtrar por situação"><option value="">Todas as situações</option>${Object.entries(SIT).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+      </div><div class="card tab"><div class="tw"><table id="tcl"></table></div></div>`;
     const pintar = () => {
       const q = $('busca').value.trim().toLowerCase(), f = $('fsit').value;
       const L = D.clientes.filter(c => (!f || c.situacao === f) && (!q || (c.cliente + ' ' + c.email + ' ' + (c.dono || '')).toLowerCase().includes(q)));
-      $('tcl').innerHTML = `<tr><th>Cliente</th><th>Plano</th><th>Situação</th><th>Vence</th><th class="hide-m">Uso</th><th class="hide-m">Pago</th></tr>` +
-        (L.map(c => `<tr class="cl" data-o="${c.organization_id}"><td><b>${esc(c.cliente)}</b><br><span class="mut small">${esc(c.dono || c.email)}${c.dono ? '' : ' · ainda sem conta'}</span></td>
-          <td>${esc(c.plano_nome || '—')}</td><td>${st(c.situacao)}</td><td>${c.vence ? dt(c.vence) : 'sem vencimento'}</td>
-          <td class="hide-m small">${c.fazendas}/${c.limite_fazendas ?? '∞'} prop. · ${c.usuarios}/${c.limite_usuarios ?? '∞'} us.</td>
-          <td class="hide-m small">${brl(c.total_pago)}</td></tr>`).join('') || '<tr><td colspan="6" class="mut">Nenhum cliente.</td></tr>');
+      $('tcl').innerHTML = `<tr><th>Cliente</th><th class="hide-m">Plano</th><th>Situação</th><th>Vence</th><th class="hide-m">Uso</th><th class="hide-m num">Pago</th></tr>` +
+        (L.map(c => `<tr class="cl" data-o="${c.organization_id}"><td class="cli"><b>${esc(c.cliente)}</b><span>${esc(c.dono || c.email)}${c.dono ? '' : ' · <em>ainda sem conta</em>'}</span><span class="so-m">${esc(c.plano_nome || 'sem plano')}</span></td>
+          <td class="hide-m">${esc(c.plano_nome || '—')}</td><td>${st(c.situacao)}</td><td class="num">${c.vence ? dt(c.vence) + '<br>' + prazo(c.vence) : '<span class="mut">sem vencimento</span>'}</td>
+          <td class="hide-m"><div class="uso"><span>${c.fazendas} / ${c.limite_fazendas ?? '∞'} propriedades</span><span>${c.usuarios} / ${c.limite_usuarios ?? '∞'} usuários</span></div></td>
+          <td class="hide-m num">${brl(c.total_pago)}</td></tr>`).join('') || `<tr><td colspan="6" class="vazio">${q || f ? 'Nenhum cliente encontrado com esse filtro.' : 'Nenhum cliente ainda. Use “+ Novo cliente” para cadastrar o primeiro.'}</td></tr>`);
       ligarLinhas();
     };
     $('busca').oninput = pintar; $('fsit').onchange = pintar; $('novo').onclick = novoCliente; pintar();
@@ -187,13 +323,18 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)
   const METODOS = ['pix', 'boleto', 'cartão', 'transferência', 'dinheiro', 'plataforma'];
   const opMet = () => METODOS.map(m => `<option>${m}</option>`).join('');
 
-  function abrir(html) { $('det').innerHTML = `<div class="row" style="justify-content:flex-end"><button class="btn" id="fechar">✕ Fechar</button></div>` + html; $('drawer').style.display = 'block'; $('fechar').onclick = fechar; }
+  // cab = cabeçalho fixo da gaveta (título e resumo), html = corpo
+  function abrir(cab, html) {
+    $('det').innerHTML = `<div class="dcab"><div style="min-width:0">${cab}</div><button class="btn small x" id="fechar" aria-label="Fechar">✕ Fechar</button></div><div class="dcorpo">${html}</div>`;
+    $('drawer').style.display = 'block'; $('fechar').onclick = fechar;
+  }
   function fechar() { $('drawer').style.display = 'none'; }
   $('drawer').onclick = e => { if (e.target.id === 'drawer') fechar(); };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('drawer').style.display === 'block') fechar(); });
 
   function novoCliente() {
-    abrir(`<h3>Novo cliente</h3>
-      <p class="mut small">A licença fica pronta agora. Quando o cliente criar a conta no AgroSat com este e-mail, ele entra direto nesta licença.</p>
+    abrir(`<h2>Novo cliente</h2><p class="meta">A licença fica pronta agora. Quando o cliente criar a conta no AgroSat com este e-mail, ele entra direto nesta licença.</p>`, `
+      <div class="card"><h3>Dados do cliente</h3>
       <div class="grid2">
         <label>Nome do cliente <input id="nNome"></label>
         <label>E-mail <input id="nMail" type="email"></label>
@@ -204,8 +345,8 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)
         <label>Valor recebido (R$) <input id="nValor" type="number" step="0.01" min="0" placeholder="opcional"></label>
         <label>Forma de pagamento <select id="nMet">${opMet()}</select></label>
       </div>
-      <label style="margin-top:10px">Observações <textarea id="nObs" rows="2"></textarea></label>
-      <p><button class="btn p" id="nOk">Criar cliente e licença</button></p>`);
+      <label style="margin-top:12px">Observações <textarea id="nObs" rows="2"></textarea></label>
+      <div class="acoes"><button class="btn p" id="nOk">Criar cliente e licença</button></div></div>`);
     $('nOk').onclick = async () => {
       $('nOk').disabled = true;
       try {
@@ -220,32 +361,38 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)
     const c = D.clientes.find(x => x.organization_id === orgId); if (!c) return;
     const pags = D.pags.filter(p => p.organization_id === orgId);
     const hist = (c.historico || []).slice().reverse();
-    abrir(`<h3 style="margin-bottom:2px">${esc(c.cliente)}</h3>
-      <p class="mut small" style="margin-top:0">${esc(c.tipo)} · ${esc(c.email)} · ${c.dono ? 'conta: ' + esc(c.dono) : 'cliente ainda não criou a conta'} · desde ${dt(c.criado)}</p>
-      <div class="card"><div class="row"><b>${esc(c.plano_nome || 'Sem licença')}</b> ${st(c.situacao)}
-        ${c.situacao !== c.situacao_gravada ? `<span class="mut small">(gravada como ${esc(SIT[c.situacao_gravada])}, venceu)</span>` : ''}</div>
-        <p class="small" style="margin:8px 0 0">Vence: <b>${c.vence ? dt(c.vence) : 'sem vencimento'}</b>${c.vence ? ` (${dias(c.vence) < 0 ? 'há ' + -dias(c.vence) + ' dias' : 'em ' + dias(c.vence) + ' dias'})` : ''} · tolerância ${c.tolerancia} dia(s)<br>
-        Uso: ${c.fazendas} de ${c.limite_fazendas ?? 'ilimitadas'} propriedades · ${c.usuarios} de ${c.limite_usuarios ?? 'ilimitados'} usuários<br>
-        Preço do plano: ${brl(c.preco_mes)}/mês · ${brl(c.preco_ano)}/ano · Total pago: <b>${brl(c.total_pago)}</b>${c.notas ? `<br>Obs.: ${esc(c.notas)}` : ''}</p></div>
+    abrir(`<h2>${esc(c.cliente)}</h2>
+      <p class="meta">${esc(c.tipo)} · ${esc(c.email)} · ${c.dono ? 'conta: ' + esc(c.dono) : 'cliente ainda não criou a conta'} · desde ${dt(c.criado)}</p>
+      <div class="row" style="margin-top:10px"><b>${esc(c.plano_nome || 'Sem licença')}</b> ${st(c.situacao)}
+        ${c.situacao !== c.situacao_gravada ? `<span class="mut small">(gravada como ${esc(SIT[c.situacao_gravada])}, venceu)</span>` : ''}</div>`, `
+      <div class="resumo">
+        <div><small>Vence</small><b>${c.vence ? dt(c.vence) : 'sem vencimento'}</b>${c.vence ? '<br>' + prazo(c.vence) : ''}</div>
+        <div><small>Tolerância</small><b>${c.tolerancia} dia(s)</b></div>
+        <div><small>Propriedades</small><b>${c.fazendas} de ${c.limite_fazendas ?? 'ilimitadas'}</b></div>
+        <div><small>Usuários</small><b>${c.usuarios} de ${c.limite_usuarios ?? 'ilimitados'}</b></div>
+        <div><small>Preço do plano</small><b>${brl(c.preco_mes)}</b><span class="mut small">/mês</span><br><span class="mut small">${brl(c.preco_ano)}/ano</span></div>
+        <div><small>Total pago</small><b>${brl(c.total_pago)}</b></div>
+      </div>
+      ${c.notas ? `<p class="nota">Obs.: ${esc(c.notas)}</p>` : ''}
+      <div style="height:14px"></div>
       ${c.license_id ? `
-      <div class="card"><h3>Renovar / registrar pagamento</h3>
+      <div class="card"><h3>Renovar ou registrar pagamento</h3>
         <div class="grid2">
           <label>Período <select id="rMeses"><option value="1">+1 mês</option><option value="3">+3 meses</option><option value="6">+6 meses</option><option value="12">+12 meses</option></select></label>
           <label>Valor recebido (R$) <input id="rValor" type="number" step="0.01" min="0" placeholder="${c.preco_mes ?? ''}"></label>
           <label>Forma <select id="rMet">${opMet()}</select></label>
           <label>Observação <input id="rObs"></label>
         </div>
-        <p class="row"><button class="btn p" id="rOk">Renovar e ativar</button><button class="btn" id="pOk">Só registrar pagamento</button></p>
-        <p class="mut small">A renovação soma o período ao vencimento atual (ou a partir de hoje, se já venceu).</p></div>
+        <div class="acoes"><button class="btn p" id="rOk">Renovar e ativar</button><button class="btn" id="pOk">Só registrar pagamento</button></div>
+        <p class="nota">A renovação soma o período ao vencimento atual (ou a partir de hoje, se já venceu).</p></div>
       <div class="card"><h3>Situação e plano</h3>
-        <div class="row">
+        <label>Motivo (vai para o histórico) <input id="sObs" placeholder="obrigatório para cancelar"></label>
+        <div class="acoes">
           <button class="btn p" data-s="ativa">Ativar</button><button class="btn" data-s="pendente">Pendente</button>
           <button class="btn w" data-s="suspensa">Suspender</button><button class="btn r" data-s="cancelada">Cancelar</button>
         </div>
-        <div class="row" style="margin-top:10px"><select id="mPlano">${opPlanos(c.plano)}</select><button class="btn" id="mOk">Mudar plano</button></div>
-        <label style="margin-top:10px">Motivo (vai para o histórico) <input id="sObs"></label></div>
-      <div class="card"><h3>Ajustes desta licença</h3>
-        <p class="mut small">Em branco = usa o limite do plano.</p>
+        <div class="row" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)"><select id="mPlano" style="flex:1">${opPlanos(c.plano)}</select><button class="btn" id="mOk">Mudar plano</button></div></div>
+      <div class="card"><h3>Ajustes desta licença <span class="mut small">em branco = usa o limite do plano</span></h3>
         <div class="grid2">
           <label>Propriedades <input id="aF" type="number" min="0" placeholder="do plano"></label>
           <label>Usuários <input id="aU" type="number" min="0" placeholder="do plano"></label>
@@ -253,11 +400,11 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)
           <label>Tolerância (dias) <input id="aT" type="number" min="0" value="${c.tolerancia ?? 5}"></label>
           <label>Vencimento <input id="aV" type="date" value="${c.vence ? new Date(c.vence).toISOString().slice(0, 10) : ''}"></label>
         </div>
-        <p><button class="btn" id="aOk">Salvar ajustes</button></p></div>` : ''}
-      <div class="card"><h3>Pagamentos</h3>
-        ${pags.length ? `<table><tr><th>Data</th><th>Valor</th><th>Forma</th><th>Situação</th><th></th></tr>${pags.map(p => `<tr><td>${dt(p.paid_at)}</td><td>${brl(p.amount)}</td><td>${esc(p.method || '')}</td><td>${esc(p.status)}</td>
-          <td>${p.status === 'confirmado' ? `<button class="btn r small" data-e="${p.id}">Estornar</button>` : ''}</td></tr>`).join('')}</table>` : '<p class="mut">Nenhum pagamento registrado.</p>'}</div>
-      <div class="card"><h3>Histórico</h3>${hist.map(h => `<div class="hist"><b>${esc(h.acao)}</b> <span class="mut small">${dth(h.quando)}${h.por ? ' · ' + esc(h.por) : ''}</span><br><span class="small">${esc(h.detalhe)}</span></div>`).join('') || '<p class="mut">Sem registros.</p>'}</div>`);
+        <div class="acoes"><button class="btn" id="aOk">Salvar ajustes</button></div></div>` : ''}
+      <div class="card tab"><h3>Pagamentos</h3>
+        ${pags.length ? `<div class="tw" style="margin-top:12px"><table><tr><th>Data</th><th class="num">Valor</th><th>Forma</th><th>Situação</th><th></th></tr>${pags.map(p => `<tr><td>${dt(p.paid_at)}</td><td class="num">${brl(p.amount)}</td><td>${esc(p.method || '')}</td><td>${esc(p.status)}</td>
+          <td class="num">${p.status === 'confirmado' ? `<button class="btn r small" data-e="${p.id}">Estornar</button>` : ''}</td></tr>`).join('')}</table></div>` : '<p class="vazio">Nenhum pagamento registrado.</p>'}</div>
+      <div class="card"><h3>Histórico</h3>${hist.map(h => `<div class="hist"><b>${esc(h.acao)}</b> <span class="mut small">${dth(h.quando)}${h.por ? ' · ' + esc(h.por) : ''}</span><br><span class="small">${esc(h.detalhe)}</span></div>`).join('') || '<p class="vazio">Sem registros.</p>'}</div>`);
 
     const feito = async (msg) => { toast(msg); await carregar(); if (D.aba !== 'painel') mostrar(D.aba); else painel(); detalhe(orgId); };
     const tentar = (btn, fn, msg) => { if (!btn) return; btn.onclick = async () => { btn.disabled = true; try { await fn(); await feito(msg); } catch (e) { toast(erroTxt(e), true); btn.disabled = false; } }; };
@@ -278,21 +425,23 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)
   // ------------------------------------------------------------------ pagamentos e relatório financeiro
   function pagamentos() {
     const meses = [...new Set(D.pags.map(p => (p.paid_at || '').slice(0, 7)).filter(Boolean))].sort().reverse();
-    $('tela').innerHTML = `
-      <div class="row" style="margin-bottom:12px"><select id="fmes"><option value="">Todos os meses</option>${meses.map(m => `<option>${m}</option>`).join('')}</select>
-        <button class="btn" id="csv">⬇ Exportar planilha (CSV)</button></div>
-      <div class="card"><h3>Recebido por mês</h3><div id="graf"></div></div>
-      <div class="card" style="padding:4px 8px"><table id="tpg"></table></div>`;
+    const nomeMes = m => { const [a, n] = m.split('-'); return new Date(+a, +n - 1, 1).toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' }).replace('.', ''); };
+    $('tela').innerHTML = tit('Pagamentos', 'Recebimentos registrados, com filtro por mês e exportação para planilha.',
+        `<div class="row"><select id="fmes" aria-label="Filtrar por mês"><option value="">Todos os meses</option>${meses.map(m => `<option value="${m}">${nomeMes(m)}</option>`).join('')}</select>
+        <button class="btn" id="csv">⬇ Exportar planilha (CSV)</button></div>`) + `
+      <div class="card"><h3>Recebido por mês <span class="mut small">últimos 12 meses com pagamento</span></h3><div id="graf"></div></div>
+      <div class="card tab"><div class="tw"><table id="tpg"></table></div></div>`;
     const conf = D.pags.filter(p => p.status === 'confirmado');
     const porMes = {}; conf.forEach(p => { const m = (p.paid_at || '').slice(0, 7); porMes[m] = (porMes[m] || 0) + +p.amount; });
     const ult = Object.keys(porMes).sort().slice(-12), mx = Math.max(1, ...ult.map(m => porMes[m]));
-    $('graf').innerHTML = ult.map(m => `<div class="row" style="margin:5px 0;flex-wrap:nowrap"><span style="width:64px;flex:none" class="small">${m}</span><div class="bar" style="width:${porMes[m] / mx * 60}%"></div><span class="small">${brl(porMes[m])}</span></div>`).join('') || '<p class="mut">Sem pagamentos.</p>';
+    $('graf').innerHTML = ult.length ? barras(ult.map(m => [nomeMes(m), porMes[m], mx]), brl) : '<p class="vazio">Sem pagamentos.</p>';
     const pintar = () => {
       const f = $('fmes').value, L = D.pags.filter(p => !f || (p.paid_at || '').startsWith(f));
       const tot = L.filter(p => p.status === 'confirmado').reduce((s, p) => s + +p.amount, 0);
-      $('tpg').innerHTML = `<tr><th>Data</th><th>Cliente</th><th>Valor</th><th class="hide-m">Forma</th><th>Situação</th></tr>` +
-        L.map(p => `<tr class="cl" data-o="${p.organization_id}"><td>${dt(p.paid_at)}</td><td>${esc(p.organizations && p.organizations.name)}</td><td>${brl(p.amount)}</td><td class="hide-m">${esc(p.method || '')}</td><td>${esc(p.status)}</td></tr>`).join('') +
-        `<tr><td colspan="2"><b>Total confirmado</b></td><td colspan="3"><b>${brl(tot)}</b></td></tr>`;
+      $('tpg').innerHTML = `<tr><th>Data</th><th>Cliente</th><th class="num">Valor</th><th class="hide-m">Forma</th><th>Situação</th></tr>` +
+        (L.map(p => `<tr class="cl" data-o="${p.organization_id}"><td>${dt(p.paid_at)}</td><td><b>${esc(p.organizations && p.organizations.name)}</b></td><td class="num">${brl(p.amount)}</td><td class="hide-m">${esc(p.method || '')}</td><td>${esc(p.status)}</td></tr>`).join('')
+          || '<tr><td colspan="5" class="vazio">Nenhum pagamento neste período.</td></tr>') +
+        `<tr class="tot"><td colspan="2">Total confirmado</td><td class="num">${brl(tot)}</td><td colspan="2" class="hide-m"></td></tr>`;
       ligarLinhas();
     };
     $('fmes').onchange = pintar; pintar();
@@ -311,10 +460,12 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)
     lotacao: 'Capacidade de suporte', balanco_forrageiro: 'Balanço forrageiro', avaliacao_campo: 'Avaliação de campo', relatorio_basico: 'Relatório básico',
     relatorio_completo: 'Relatório completo', clientes: 'Gestão de clientes', equipes: 'Equipes', painel_gerencial: 'Painel gerencial', exportacao: 'Exportação', relatorio_personalizado: 'Relatório personalizado' };
   function planos() {
-    $('tela').innerHTML = D.planos.map(p => `<div class="card" data-p="${p.id}">
-      <div class="row"><h3 style="margin:0;flex:1">${esc(p.name)} <span class="mut small">(${esc(p.code)})</span></h3>
-        <label style="flex-direction:row;align-items:center"><input type="checkbox" data-k="active" ${p.active ? 'checked' : ''}> à venda</label></div>
-      <div class="grid2" style="margin-top:10px">
+    $('tela').innerHTML = tit('Planos', 'Preços, limites e recursos de cada plano. Mudar aqui vale para todas as licenças do plano, menos os limites ajustados cliente a cliente.') +
+      (D.planos.map(p => `<div class="card" data-p="${p.id}">
+      <div class="row"><h3 style="margin:0;flex:1">${esc(p.name)} <span class="mut small">${esc(p.code)}</span></h3>
+        <label class="chave"><input type="checkbox" data-k="active" ${p.active ? 'checked' : ''}> à venda</label></div>
+      <div class="sub">Dados e preço</div>
+      <div class="grid2">
         <label>Nome <input data-k="name" value="${esc(p.name)}"></label>
         <label>Descrição <input data-k="description" value="${esc(p.description || '')}"></label>
         <label>Preço mensal (R$) <input data-k="price_month" type="number" step="0.01" min="0" value="${p.price_month ?? ''}" placeholder="não definido"></label>
@@ -323,10 +474,10 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)
         <label>Usuários <input data-k="limit_users" type="number" min="0" value="${p.limit_users ?? ''}" placeholder="ilimitado"></label>
         <label>Análises/mês <input data-k="limit_analyses_month" type="number" min="0" value="${p.limit_analyses_month ?? ''}" placeholder="ilimitado"></label>
       </div>
-      <p class="small mut" style="margin:10px 0 4px">Recursos incluídos</p>
-      <div class="row small">${Object.entries(RECURSOS).map(([k, v]) => `<label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" data-f="${k}" ${p.features && p.features[k] ? 'checked' : ''}>${v}</label>`).join('')}</div>
-      <p><button class="btn p" data-salvar="${p.id}">Salvar plano</button></p></div>`).join('') +
-      `<p class="mut small">Mudar o plano vale para todas as licenças dele (menos os limites ajustados cliente a cliente). Preço em branco = ainda não definido.</p>`;
+      <div class="sub">Recursos incluídos</div>
+      <div class="recursos">${Object.entries(RECURSOS).map(([k, v]) => `<label><input type="checkbox" data-f="${k}" ${p.features && p.features[k] ? 'checked' : ''}>${v}</label>`).join('')}</div>
+      <div class="acoes"><button class="btn p" data-salvar="${p.id}">Salvar plano</button></div></div>`).join('') || '<p class="vazio">Nenhum plano cadastrado.</p>') +
+      `<p class="nota">Preço em branco = ainda não definido. Limite em branco = ilimitado.</p>`;
     document.querySelectorAll('[data-salvar]').forEach(b => b.onclick = async () => {
       const box = b.closest('[data-p]'), v = {}, feat = {};
       box.querySelectorAll('[data-k]').forEach(i => { const k = i.dataset.k; v[k] = i.type === 'checkbox' ? i.checked : i.type === 'number' ? (i.value === '' ? null : +i.value) : i.value.trim(); });
@@ -343,13 +494,15 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)
   // ------------------------------------------------------------------ configurações comerciais
   function config() {
     const t = D.cfg.periodo_teste || {}, g = D.cfg.tolerancia_padrao || {};
-    $('tela').innerHTML = `<div class="card"><h3>Período de teste (cadastro novo pelo app)</h3>
+    $('tela').innerHTML = tit('Configurações', 'Regras comerciais aplicadas a contas e licenças novas.') + `<div style="max-width:720px">
+      <div class="card"><h3>Período de teste</h3>
+        <p class="nota" style="margin:-6px 0 12px">Vale para quem cria a conta sozinho pelo app.</p>
         <div class="grid2"><label>Dias de teste <input id="cDias" type="number" min="0" value="${t.dias ?? 14}"></label>
         <label>Plano do teste <select id="cPlano">${opPlanos(t.plano || 'profissional')}</select></label></div></div>
       <div class="card"><h3>Tolerância padrão após o vencimento</h3>
-        <label>Dias <input id="cTol" type="number" min="0" value="${g.dias ?? 5}"></label>
-        <p class="mut small">Vale para licenças novas. Durante a tolerância o cliente usa normalmente; depois, os dados ficam preservados mas o cadastro de coisas novas é bloqueado até renovar.</p></div>
-      <p><button class="btn p" id="cOk">Salvar configurações</button></p>`;
+        <div class="grid2"><label>Dias <input id="cTol" type="number" min="0" value="${g.dias ?? 5}"></label></div>
+        <p class="nota">Vale para licenças novas. Durante a tolerância o cliente usa normalmente; depois, os dados ficam preservados mas o cadastro de coisas novas é bloqueado até renovar.</p></div>
+      <div class="acoes"><button class="btn p" id="cOk">Salvar configurações</button></div></div>`;
     $('cOk').onclick = async () => {
       const { error } = await sb.from('app_settings').upsert([
         { key: 'periodo_teste', value: { dias: +$('cDias').value, plano: $('cPlano').value } },
