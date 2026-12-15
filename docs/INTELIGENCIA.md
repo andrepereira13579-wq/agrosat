@@ -63,9 +63,9 @@ supabase/migrations/2026121500000X_inteligencia.sql  tabelas de análises e resu
 
 | Etapa | Entrega | Mudança no banco |
 | --- | --- | --- |
-| 1 | Núcleo (padrão, estados, fila) + coordenador rodando os agentes sobre as funções atuais, sem tela nova | não |
-| 2 | Base compartilhada: fazendas do aparelho sincronizadas com `farms` (com geometria e versão); tabelas novas `analises` e `resultados_agentes` | migration 7 |
-| 3 | Agentes CAR, PRODES/DETER, SIGEF, embargos no padrão, com comparação de polígonos | não |
+| 1 ✅ 15/12 | Núcleo (padrão, estados, fila) + coordenador rodando os agentes sobre as funções atuais, sem tela nova | não |
+| 2 ✅ 15/12 | Base compartilhada: fazendas do aparelho sincronizadas com `farms` (com geometria e versão); tabelas novas `analises` e `resultados_agentes` | migrations 7–9 |
+| 3 ✅ 15/12 | Agentes CAR, PRODES/DETER, SIGEF, embargos no padrão, com comparação de polígonos | não |
 | 4 | Agentes vegetação (NDVI/NDRE com histórico salvo), clima, relevo | não |
 | 5 | Agentes pecuária (pede dados de campo) e crédito rural | não |
 | 6 | Auditoria + 6 cruzamentos + diagnóstico integrado | não |
@@ -74,6 +74,12 @@ supabase/migrations/2026121500000X_inteligencia.sql  tabelas de análises e resu
 | 9 | Testes: cada agente com fazenda real do MA, falha de fonte, duas fazendas ao mesmo tempo, separação de clientes, PDF, celular e computador | — |
 
 A cópia de teste continua em `/beta`; o site dos clientes só recebe na Fase 12.
+
+### Situação em 15/12
+
+Etapas 1–3 prontas e testadas (registro completo em `docs/COMERCIAL.md`, fase 5i). Decisões do André: interpretações por
+regras fixas (sem IA de linguagem por enquanto). Código em `inteligencia/` (`nucleo.js`, `coordenador.js`, `agentes/`).
+Ainda sem tela: o coordenador é chamado por `AGI.executar(fazenda)`; a tela é a etapa 7.
 
 ## 4. Decisões que dependem do André
 

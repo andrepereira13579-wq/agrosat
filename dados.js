@@ -265,7 +265,9 @@ async function embargosNaArea(b, uf) {
   catch (e) { erroPamgia = e; console.warn('PAMGIA falhou:', e.message); }
   if (uf) try { return BASEP.aviso(await BASEP.naArea(uf, 'emb', b), 'Embargos do IBAMA (PAMGIA)'); } catch (e1) { console.warn('base própria (embargos):', e1.message); }
   if (!CONF.proxy) throw new Error('o servidor do IBAMA (PAMGIA) não respondeu: ' + erroPamgia.message);
-  return (await getGeo(`https://siscom.ibama.gov.br/geoserver/publica/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=publica:vw_brasil_adm_embargo_a&outputFormat=application/json&srsName=EPSG:4326&maxFeatures=500&bbox=${bboxStr(b)}`)).features;
+  const fs = (await getGeo(`https://siscom.ibama.gov.br/geoserver/publica/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=publica:vw_brasil_adm_embargo_a&outputFormat=application/json&srsName=EPSG:4326&maxFeatures=500&bbox=${bboxStr(b)}`)).features;
+  fs._siscom = true;   // os agentes informam a fonte usada
+  return fs;
 }
 // Áreas protegidas e territórios: IBAMA/PAMGIA (ArcGIS) e, se falhar, FUNAI/CMR (WFS)
 const PROTEGIDAS = [
