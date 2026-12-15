@@ -107,7 +107,7 @@
       }
       if (c && c < 256) { cod[i] = c; n++; }
     }
-    if (!n) throw new Error(a <= 2016 ? `o TerraClass ${a} só mapeou o bioma Amazônia, e esta área fica fora dele (no Cerrado o mapa mais antigo é de 2018)` : `o TerraClass ${a} veio sem dados nesta área`);
+    if (!n) throw new Error(a <= 2016 ? `o TerraClass ${a} veio sem dados nesta área (até 2016 ele só mapeou as áreas de floresta do bioma Amazônia; no Cerrado o mapa mais antigo é de 2018)` : `o TerraClass ${a} veio sem dados nesta área`);
     const cobre = n / Math.max(1, dentro);
     const out = {
       g, cod, ano: a, colK: 'alt', alt: true, fonte: 'tc', cobre,

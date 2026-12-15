@@ -28,7 +28,8 @@ const TEMAS_ENTORNO = [
     fixas: [{ url: 'https://portal1.snirh.gov.br/server/rest/services/SFI/PIVOS_2022_SNIRH/MapServer/0', nome: 'ANA › Pivôs centrais 2022' }] },
   { k: 'barragem', nome: 'Barragens (SNISB)', raiz: ['ana', 'ana2', 'infrasa'], re: /barrag|snisb/i, raio: 50 },
   { k: 'flopub', nome: 'Florestas públicas (SFB)', raiz: 'ibama', re: /floresta.{0,4}p[uú]blica|cnfp/i, raio: 5, dentro: 'alerta' },
-  { k: 'armazem', nome: 'Armazéns e silos', raiz: ['infrasa'], re: /armaz|silo|conab/i, raio: 50 },
+  // armazéns: camada fixa (o catálogo da Infra S.A. tem mais de mil serviços e esta fica fora dos 80 primeiros)
+  { k: 'armazem', nome: 'Armazéns e silos', raiz: ['infrasa'], re: /armaz|silo|conab/i, raio: 50, fixas: [{ url: 'https://geo.infrasa.gov.br/server/rest/services/Hosted/Armazens_CONAB/FeatureServer/0', nome: 'CONAB › Armazéns cadastrados (Infra S.A.)' }] },
   { k: 'porto', nome: 'Portos e terminais', raiz: ['infrasa'], re: /porto|terminal/i, raio: 50 },
   { k: 'ferrovia', nome: 'Ferrovias', raiz: ['infrasa'], re: /ferrovi/i, raio: 30 },
 ];
@@ -121,20 +122,24 @@ async function consultarTema(T, F) {
   }
   if (!alvo.length && T.reserva) alvo = [].concat(T.reserva).map(x => typeof x === 'string' ? { url: x, nome: 'reserva' } : x);
   if (!alvo.length) throw erro || new Error('camada não encontrada no catálogo do órgão');
-  const feats = [];
-  for (const c of alvo) { try { feats.push(...(await arcgisNaArea(c.url, b)).map(f => (f.properties._camada = c.nome, f))); } catch (e) { console.warn(T.k, c.url, e.message); } }
+  const feats = []; let ok = 0, erroC = null;
+  for (const c of alvo) { try { feats.push(...(await arcgisNaArea(c.url, b)).map(f => (f.properties._camada = c.nome, f))); ok++; } catch (e) { erroC = e; console.warn(T.k, c.url, e.message); } }
+  if (!ok) throw erroC;   // nenhuma camada respondeu: "não consultado", não "nada por perto"
   return montar(feats, alvo);
 }
 
 // ---------- IPHAN: sítios arqueológicos (GeoServer) ----------
 async function sitiosArqueologicos(F) {
   const b = turf.bbox(turf.buffer(F, 5, { units: 'kilometers' })), out = [];
+  let falhas = 0, erro;
   for (const tn of ['SICG:sitios', 'SICG:sitios_pol']) {
     try {
       const fc = await getGeo(`https://portal.iphan.gov.br/geoserver/SICG/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=${tn}&outputFormat=application/json&srsName=EPSG:4326&maxFeatures=300&bbox=${bboxStr(b)}`);
       out.push(...fc.features);
-    } catch (e) { console.warn('IPHAN', tn, e.message); }
+    } catch (e) { console.warn('IPHAN', tn, e.message); falhas++; erro = erro || e; }
   }
+  // as duas camadas falharam: é "não consultado", não "nenhum sítio"
+  if (falhas === 2) throw erro;
   return out.map(ft => ({ ft, nome: nomeDe(ft.properties), det: '', km: distKmFeicao(F, ft) })).filter(x => x.km <= 5).sort((a, b) => a.km - b.km);
 }
 
@@ -147,7 +152,8 @@ async function overpass(q) {
     try {
       const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
       const r = await fetch(u, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ctl.signal }); clearTimeout(t);
-      if (r.ok) return await r.json(); erro = new Error('OpenStreetMap respondeu ' + r.status + ' (servidor ocupado)');
+      if (r.ok) { try { return await r.json(); } catch (e) { erro = new Error('os servidores do OpenStreetMap estão com defeito no momento; tente mais tarde'); continue; } }
+      erro = new Error('OpenStreetMap respondeu ' + r.status + ' (servidor ocupado)');
     } catch (e) { erro = erro || e; }
   }
   throw erro;
@@ -234,7 +240,7 @@ const CERTIDOES = [
 async function consultarEntorno(f, F, opcoes = {}) {
   const centro = turf.centroid(F).geometry.coordinates;
   const R = {}, E = {};
-  const rodar = async (k, fn) => { try { R[k] = await comLimite(fn(), opcoes.limite || 60000, 'demorou demais (base lenta ou fora do ar); tente de novo mais tarde'); } catch (e) { E[k] = e.message || String(e); console.warn('entorno', k, e); } opcoes.aviso && opcoes.aviso(k); };
+  const rodar = async (k, fn) => { try { R[k] = await comLimite(fn(), opcoes.limite || 150000, 'demorou demais (base lenta ou fora do ar); tente de novo mais tarde'); } catch (e) { E[k] = e.message || String(e); console.warn('entorno', k, e); } opcoes.aviso && opcoes.aviso(k); };
   await Promise.all([
     ...TEMAS_ENTORNO.map(T => rodar(T.k, () => consultarTema(T, F))),
     rodar('iphan', () => sitiosArqueologicos(F)),

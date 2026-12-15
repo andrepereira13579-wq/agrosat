@@ -20,8 +20,16 @@ async function wfsAtributosNoPonto(ws, camada, lon, lat) {
   const els = [...doc.getElementsByTagNameNS('*', 'element')].filter(e => e.getAttribute('name') && e.getAttribute('type'));
   const props = els.filter(e => !/^gml:/i.test(e.getAttribute('type')) && e.getAttribute('name') !== camada).map(e => e.getAttribute('name'));
   if (!props.length) throw new Error('camada sem atributos');
+  // o filtro bbox do GeoServer do INPE compara só o retângulo envolvente de cada polígono (Balsas-MA caía na "Amazônia"):
+  // usa o polígono de verdade (CQL INTERSECTS) e só cai no bbox se o servidor recusar o filtro
+  const geo = (els.find(e => /^gml:/i.test(e.getAttribute('type'))) || { getAttribute: () => 'geom' }).getAttribute('name');
+  const base = `${TB}/${ws}/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=${tn}&outputFormat=application/json&maxFeatures=3&propertyName=${props.join(',')}`;
+  try {
+    const txt = await buscarTexto(`${base}&CQL_FILTER=${encodeURIComponent(`INTERSECTS(${geo},POINT(${lon} ${lat}))`)}`);
+    return (JSON.parse(txt).features || []).map(f => f.properties || {});
+  } catch (e) { console.warn('WFS no ponto (CQL)', e.message); }
   const e = 0.0003;
-  const txt = await buscarTexto(`${TB}/${ws}/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=${tn}&outputFormat=application/json&maxFeatures=3&propertyName=${props.join(',')}&bbox=${bboxStr([lon - e, lat - e, lon + e, lat + e])}`);
+  const txt = await buscarTexto(`${base}&bbox=${bboxStr([lon - e, lat - e, lon + e, lat + e])}`);
   return (JSON.parse(txt).features || []).map(f => f.properties || {});
 }
 const BIOMAS = [['Amazônia', /amaz/i], ['Cerrado', /cerrad/i], ['Caatinga', /caating/i], ['Mata Atlântica', /mata|atl[aâ]nt/i], ['Pantanal', /pantan/i], ['Pampa', /pampa/i]];
@@ -96,6 +104,10 @@ async function idadePastagem(f) {
   const [a0, a1] = MB.COL.m30.anos, anos = [];
   for (let a = a1; a >= a0; a--) anos.push(a);
   let ms;
+  const suspenso = 'a idade da pastagem precisa da série do MapBiomas desde 1985, e o MapBiomas suspendeu os downloads de mapas; volta a funcionar quando eles reabrirem';
+  // lê primeiro o ano mais recente: se o MapBiomas não responde, desiste já (sem buscar 40 anos na base substituta)
+  let primeiro; try { primeiro = await MB.ler('m30', a1); } catch (e) { throw new Error(suspenso); }
+  if (primeiro.alt) throw new Error(suspenso);
   try { ms = await pool(anos, 6, a => MB.ler('m30', a)); }
   catch (e) { throw new Error('a idade da pastagem precisa da série do MapBiomas desde 1985, e o MapBiomas suspendeu os downloads de mapas; volta a funcionar quando eles reabrirem'); }
   if (ms.some(m => m.alt)) throw new Error('a idade da pastagem precisa da série do MapBiomas desde 1985, e o MapBiomas suspendeu os downloads de mapas');
@@ -224,8 +236,10 @@ async function jsonOpenMeteo(u) {
     try {
       const r = await fetch(u);
       if (r.ok) { const j = await r.json(); guardar(chave, j); return j; }
-      ultimo = new Error(`clima histórico respondeu ${r.status}${r.status === 429 ? ' (limite de consultas do Open-Meteo; tente em 1 minuto)' : ''}`);
-      if (r.status !== 429 && r.status < 500) break;
+      let motivo = ''; try { motivo = (await r.json()).reason || ''; } catch (e) { }
+      const diario = r.status === 429 && /daily|tomorrow/i.test(motivo);
+      ultimo = new Error(`clima histórico respondeu ${r.status}${diario ? ' (limite diário de consultas gratuitas do Open-Meteo atingido; tente amanhã)' : r.status === 429 ? ' (limite de consultas do Open-Meteo; tente em 1 minuto)' : ''}`);
+      if (diario || (r.status !== 429 && r.status < 500)) break;   // limite diário: não adianta esperar e tentar de novo
     } catch (e) { ultimo = e; }
     // segunda via: servidor-ponte (outro endereço de saída)
     if (typeof CONF !== 'undefined' && CONF.proxy) {
@@ -291,6 +305,14 @@ async function climatologia(lon, lat) {
 }
 
 // ---------- Imagem de alta resolução: CBERS-4A WPM (INPE), 2 m em cor real ----------
+// cobertura da fazenda pela imagem (pixels com dado) e fração "estourada" (nuvem clara) no CBERS, que não tem máscara de nuvem
+function coberturaRGB(r) {
+  const d = r.rgb.data, m = r.g.mask; let n = 0, t = 0, claro = 0, max = 0;
+  for (let i = 0; i < m.length; i++) if (m[i]) { const v = d[0][i]; if (v > max) max = v; }
+  const lim = max > 4095 ? 0.85 * 65535 : max > 1023 ? 0.85 * 4095 : max > 255 ? 0.85 * 1023 : 0.85 * 255;
+  for (let i = 0; i < m.length; i++) if (m[i]) { t++; if (d[0][i] + d[1][i] + d[2][i] > 0) { n++; if (d[0][i] >= lim && d[1][i] >= lim && d[2][i] >= lim) claro++; } }
+  return { cobre: t ? n / t : 0, nuvem: n ? claro / n : 1 };
+}
 async function cenaCBERS(f) {
   if (f.area > 3000) throw new Error('área grande demais para a imagem de 2 m no celular');
   const hoje = new Date(), ini = new Date(hoje - 365 * 864e5);
@@ -298,11 +320,35 @@ async function cenaCBERS(f) {
   if (!cenas.length) throw new Error('nenhuma imagem CBERS-4A de 2 m com pouca nuvem no último ano');
   const ord = cenas.slice().sort((a, b) => b.properties.datetime.localeCompare(a.properties.datetime));
   for (const it of ord.slice(0, 4)) {
-    try {
-      const r = await processScene(it), d = r.rgb.data; let n = 0, t = 0;
-      for (let i = 0; i < r.g.mask.length; i++) if (r.g.mask[i]) { t++; if (d[0][i] + d[1][i] + d[2][i] > 0) n++; }
-      if (t && n / t > 0.9) return r;
-    } catch (e) { console.warn('CBERS', it.id, e.message); }
+    try { const r = await processScene(it); if (coberturaRGB(r).cobre > 0.9) return r; } catch (e) { console.warn('CBERS', it.id, e.message); }
   }
   throw new Error('as imagens CBERS-4A recentes não cobrem a área inteira');
+}
+// Sem CBERS-4A: mosaico de alta resolução da Esri (o mesmo fundo dos mapas), com a data e o satélite da foto quando o serviço informa
+async function cenaEsri(f) {
+  const b = bboxOf(f.polys), lon = (b[0] + b[2]) / 2, lat = (b[1] + b[3]) / 2;
+  const info = { esri: true };
+  try {
+    // camadas de metadados do próprio World Imagery: 11 = fotos mostradas no nível 17 (o dos mapas do relatório); 12 e 10 = níveis vizinhos
+    for (const L of [11, 12, 10]) {
+      const u = `https://server.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/${L}/query?f=json&geometry=${lon},${lat}&geometryType=esriGeometryPoint`
+        + '&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=SRC_DATE,SRC_DATE2,SRC_RES,SRC_DESC,NICE_DESC&returnGeometry=false';
+      const ct = new AbortController(), tm = setTimeout(() => ct.abort(), 15000);
+      const j = await (await fetch(u, { signal: ct.signal })).json(); clearTimeout(tm);
+      const at = ((j.features || [])[0] || {}).attributes;
+      if (!at) continue;
+      const sd = String(at.SRC_DATE || ''), dt = /^\d{8}$/.test(sd) ? `${sd.slice(0, 4)}-${sd.slice(4, 6)}-${sd.slice(6, 8)}` : at.SRC_DATE2 ? new Date(+at.SRC_DATE2).toISOString().slice(0, 10) : null;
+      const sat = { WV01: 'WorldView-1', WV02: 'WorldView-2', WV03: 'WorldView-3', WV04: 'WorldView-4', GE01: 'GeoEye-1', QB02: 'QuickBird', IK02: 'IKONOS' }[at.SRC_DESC] || at.SRC_DESC;
+      Object.assign(info, { data: dt, res: +at.SRC_RES || null, origem: [sat, at.NICE_DESC].filter(Boolean).join(', ') || null });
+      break;
+    }
+  } catch (e) { console.warn('Esri metadados', e.message); }
+  return info;
+}
+// Imagem de alta resolução do relatório: CBERS-4A (2 m, cor) → mosaico Esri.
+// (O CBERS-4 pancromático de 5 m foi testado e descartado: arquivos de 224 MB sem blocos, com o índice no fim; o servidor do INPE leva mais de 90 s só para entregar o índice.)
+async function cenaAltaRes(f) {
+  const faltou = [];
+  try { const r = await cenaCBERS(f); r.alta = { tipo: 'cb4a' }; return r; } catch (e) { faltou.push(`CBERS-4A: ${e.message}`); }
+  const r = await cenaEsri(f); r.alta = { tipo: 'esri', faltou }; return r;
 }
