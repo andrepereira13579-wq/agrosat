@@ -157,6 +157,7 @@ label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--mu
 .login h3{font-size:18px;margin:0 0 4px}
 .login form{display:flex;flex-direction:column;gap:12px;margin-top:16px}
 .login .btn{width:100%;padding:11px}
+.login a{color:#a6e36a}
 
 @media (max-width:700px){
   .hide-m{display:none}.so-m{display:block!important}
@@ -210,22 +211,67 @@ label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--mu
   async function rpc(nome, args) { const { data, error } = await sb.rpc(nome, args); if (error) throw error; return data; }
 
   // ------------------------------------------------------------------ login
+  const cartao = (titulo, msg, corpo) => `<div class="login card"><img class="logoimg" src="logo.webp" alt="AgroSat — pasto e lavoura por satélite" width="900" height="288"><h3>${titulo}</h3>
+      <p class="mut small" style="margin:0">${esc(msg)}</p>${corpo}</div>`;
+  const voltaAdmin = () => location.origin + location.pathname;
   function telaLogin(msg) {
     document.body.classList.add('fora'); $('abas').hidden = true; $('sair').hidden = true; $('quemBox').hidden = true; $('quem').textContent = '';
-    $('tela').innerHTML = `<div class="login card"><img class="logoimg" src="logo.webp" alt="AgroSat — pasto e lavoura por satélite" width="900" height="288"><h3>Entrar como administrador</h3>
-      <p class="mut small" style="margin:0">${esc(msg || 'Só contas marcadas como administrador do AgroSat abrem este painel.')}</p>
+    $('tela').innerHTML = cartao('Entrar como administrador', msg || 'Só contas marcadas como administrador do AgroSat abrem este painel.', `
       <form id="lf">
         <label>E-mail <input id="le" type="email" autocomplete="email" required></label>
         <label>Senha <input id="ls" type="password" autocomplete="current-password" required></label>
         <button class="btn p">Entrar</button>
-      </form></div>`;
+      </form>
+      <p class="small" style="margin:14px 0 0;text-align:center"><a href="#" id="lEsq">Esqueci a senha</a></p>`);
     $('lf').onsubmit = async ev => {
       ev.preventDefault();
       const { error } = await sb.auth.signInWithPassword({ email: $('le').value.trim(), password: $('ls').value });
       if (error) return toast(/invalid/i.test(error.message) ? 'E-mail ou senha incorretos.' : erroTxt(error), true);
       iniciar();
     };
+    $('lEsq').onclick = ev => { ev.preventDefault(); telaEsqueci($('le').value.trim()); };
   }
+  // Esqueci a senha: o Supabase manda um link para o e-mail; ao abrir, volta para esta página e pede a nova senha.
+  function telaEsqueci(email) {
+    $('tela').innerHTML = cartao('Esqueci a senha', 'Informe o e-mail da conta. Enviaremos um link para você criar uma nova senha.', `
+      <form id="rf">
+        <label>E-mail <input id="re" type="email" autocomplete="email" required></label>
+        <button class="btn p">Enviar link</button>
+      </form>
+      <p class="small" style="margin:14px 0 0;text-align:center"><a href="#" id="rVolta">← Voltar para o login</a></p>`);
+    $('re').value = email || '';
+    $('rVolta').onclick = ev => { ev.preventDefault(); telaLogin(); };
+    $('rf').onsubmit = async ev => {
+      ev.preventDefault();
+      const b = ev.submitter || $('rf').querySelector('button'); b.disabled = true;
+      const { error } = await sb.auth.resetPasswordForEmail($('re').value.trim(), { redirectTo: voltaAdmin() });
+      b.disabled = false;
+      if (error) return toast(/rate limit|too many|security purposes/i.test(error.message) ? 'Muitas tentativas seguidas. Espere alguns minutos e tente de novo.' : erroTxt(error), true);
+      telaLogin('Se houver uma conta com este e-mail, enviamos um link para criar a nova senha. Abra o e-mail (confira também o spam) e toque no link.');
+    };
+  }
+  function telaNovaSenha() {
+    document.body.classList.add('fora'); $('abas').hidden = true; $('sair').hidden = true; $('quemBox').hidden = true;
+    $('tela').innerHTML = cartao('Nova senha', 'Escolha a nova senha: pelo menos 8 caracteres, com letras e números. Ela vale também para entrar no app.', `
+      <form id="nf">
+        <label>Nova senha <input id="n1" type="password" autocomplete="new-password" minlength="8" required></label>
+        <label>Repita a senha <input id="n2" type="password" autocomplete="new-password" minlength="8" required></label>
+        <button class="btn p">Salvar nova senha</button>
+      </form>`);
+    $('nf').onsubmit = async ev => {
+      ev.preventDefault();
+      const a = $('n1').value;
+      if (a !== $('n2').value) return toast('As duas senhas não são iguais.', true);
+      if (!(a.length >= 8 && /\d/.test(a) && /[a-z]/i.test(a))) return toast('A senha precisa ter pelo menos 8 caracteres, com letras e números.', true);
+      const { error } = await sb.auth.updateUser({ password: a });
+      if (error) return toast(/should be different|same password/i.test(error.message) ? 'A nova senha precisa ser diferente da anterior.' : /session missing|not authenticated|jwt/i.test(error.message) ? 'O link de nova senha venceu. Volte ao login e peça outro em "Esqueci a senha".' : erroTxt(error), true);
+      history.replaceState(null, '', voltaAdmin());
+      toast('Senha alterada.');
+      iniciar();
+    };
+  }
+  let recuperando = /type=recovery/.test(location.hash);
+  sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') { recuperando = true; telaNovaSenha(); } });
 
   async function iniciar() {
     const { data: { session } } = await sb.auth.getSession();
@@ -512,7 +558,11 @@ label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--mu
     };
   }
 
-  iniciar();
+  // Link do e-mail com erro (vencido ou já usado): avisa em vez de abrir o login sem explicação.
+  const qErro = new URLSearchParams(location.hash.slice(1) + '&' + location.search.slice(1));
+  if (qErro.get('error')) { history.replaceState(null, '', voltaAdmin()); telaLogin(/expired|invalid/i.test(qErro.get('error_description') || qErro.get('error_code') || '') ? 'O link de nova senha venceu ou já foi usado. Peça outro em "Esqueci a senha".' : 'Não foi possível abrir o link: ' + (qErro.get('error_description') || qErro.get('error'))); }
+  else if (recuperando) telaNovaSenha();
+  else iniciar();
 })();
 </script>
 </body>
