@@ -1,39 +1,39 @@
 {
- "gerado": "2026-11-15",
+ "gerado": "2026-12-16",
  "uf": "MA",
  "fonte": "ANM/SIGMINE (dados abertos); malha municipal IBGE",
- "processos": 2904,
- "haTotal": 4339048,
+ "processos": 2910,
+ "haTotal": 4357133,
  "porFase": {
   "lavra": {
-   "ha": 81711,
+   "ha": 81703,
    "n": 586
   },
   "pesquisa": {
-   "ha": 2666934,
-   "n": 1313
+   "ha": 2667624,
+   "n": 1310
   },
   "requerimento": {
-   "ha": 481713,
-   "n": 544
-  },
-  "outras": {
-   "ha": 15607,
-   "n": 19
+   "ha": 499116,
+   "n": 553
   },
   "disponibilidade": {
    "ha": 1093083,
    "n": 442
+  },
+  "outras": {
+   "ha": 15607,
+   "n": 19
   }
  },
  "fasesDetalhe": [
   [
    "AUTORIZAÇÃO DE PESQUISA",
-   1313
+   1310
   ],
   [
    "LICENCIAMENTO",
-   465
+   464
   ],
   [
    "DISPONIBILIDADE",
@@ -41,11 +41,11 @@
   ],
   [
    "REQUERIMENTO DE PESQUISA",
-   216
+   226
   ],
   [
    "REQUERIMENTO DE LICENCIAMENTO",
-   182
+   181
   ],
   [
    "APTO PARA DISPONIBILIDADE",
@@ -53,15 +53,15 @@
   ],
   [
    "CONCESSÃO DE LAVRA",
-   119
+   120
   ],
   [
    "REQUERIMENTO DE LAVRA GARIMPEIRA",
-   95
+   96
   ],
   [
    "REQUERIMENTO DE LAVRA",
-   50
+   49
   ],
   [
    "DIREITO DE REQUERER A LAVRA",
@@ -79,18 +79,18 @@
  "substancias": [
   {
    "subs": "MINÉRIO DE FERRO",
-   "ha": 1559660,
+   "ha": 1561709,
    "n": 416
   },
   {
    "subs": "FOSFATO",
-   "ha": 694483,
-   "n": 284
+   "ha": 691929,
+   "n": 282
   },
   {
    "subs": "MINÉRIO DE OURO",
-   "ha": 636138,
-   "n": 188
+   "ha": 642449,
+   "n": 191
   },
   {
    "subs": "BAUXITA",
@@ -129,8 +129,8 @@
   },
   {
    "subs": "AREIA",
-   "ha": 56847,
-   "n": 556
+   "ha": 56843,
+   "n": 555
   },
   {
    "subs": "ALUMÍNIO",
@@ -144,8 +144,8 @@
   },
   {
    "subs": "ARGILA",
-   "ha": 33403,
-   "n": 278
+   "ha": 33431,
+   "n": 279
   },
   {
    "subs": "CASSITERITA",
@@ -158,14 +158,14 @@
    "n": 4
   },
   {
+   "subs": "BASALTO",
+   "ha": 20756,
+   "n": 68
+  },
+  {
    "subs": "DIAMANTE",
    "ha": 20719,
    "n": 12
-  },
-  {
-   "subs": "BASALTO",
-   "ha": 20574,
-   "n": 69
   },
   {
    "subs": "MINÉRIO DE MANGANÊS",
@@ -179,8 +179,8 @@
   },
   {
    "subs": "GRANITO",
-   "ha": 13112,
-   "n": 108
+   "ha": 14040,
+   "n": 110
   },
   {
    "subs": "MÁRMORE",
@@ -193,36 +193,36 @@
    "n": 2
   },
   {
-   "subs": "DIABÁSIO",
-   "ha": 7675,
-   "n": 19
+   "subs": "MINÉRIO DE MOLIBDÊNIO",
+   "ha": 10048,
+   "n": 1
   },
   {
-   "subs": "CROMITA",
-   "ha": 7419,
-   "n": 4
+   "subs": "DIABÁSIO",
+   "ha": 7694,
+   "n": 20
   }
  ],
  "municipios": [
   {
    "cod": "2106706",
    "nome": "Mirador",
-   "ha": 217697,
+   "ha": 217656,
    "pctMunicipio": 25.0,
    "porFase": {
     "pesquisa": 157916,
-    "requerimento": 7861,
+    "requerimento": 7821,
     "disponibilidade": 51920
    },
    "processos": {
     "pesquisa": 29,
-    "requerimento": 6,
+    "requerimento": 5,
     "disponibilidade": 7
    },
    "substancias": [
     [
      "MINÉRIO DE FERRO",
-     216117
+     216077
     ],
     [
      "QUARTZO",
@@ -240,14 +240,14 @@
    "ha": 137954,
    "pctMunicipio": 83.1,
    "porFase": {
-    "pesquisa": 126270,
     "lavra": 100,
+    "pesquisa": 126270,
     "requerimento": 340,
     "disponibilidade": 11244
    },
    "processos": {
-    "pesquisa": 31,
     "lavra": 2,
+    "pesquisa": 31,
     "requerimento": 7,
     "disponibilidade": 10
    },
@@ -309,12 +309,12 @@
   {
    "cod": "2106102",
    "nome": "Loreto",
-   "ha": 121149,
+   "ha": 121148,
    "pctMunicipio": 33.3,
    "porFase": {
     "pesquisa": 81997,
     "lavra": 164,
-    "requerimento": 1012,
+    "requerimento": 1011,
     "disponibilidade": 37976
    },
    "processos": {
@@ -397,18 +397,18 @@
   {
    "cod": "2104099",
    "nome": "Formosa da Serra Negra",
-   "ha": 96708,
-   "pctMunicipio": 24.3,
+   "ha": 96988,
+   "pctMunicipio": 24.4,
    "porFase": {
-    "requerimento": 14117,
     "disponibilidade": 66393,
+    "requerimento": 14396,
     "pesquisa": 14709,
     "lavra": 351,
     "outras": 1138
    },
    "processos": {
-    "requerimento": 3,
     "disponibilidade": 11,
+    "requerimento": 4,
     "pesquisa": 9,
     "lavra": 8,
     "outras": 1
@@ -433,18 +433,52 @@
    ]
   },
   {
+   "cod": "2101806",
+   "nome": "Benedito Leite",
+   "ha": 95980,
+   "pctMunicipio": 53.2,
+   "porFase": {
+    "pesquisa": 53707,
+    "requerimento": 22194,
+    "disponibilidade": 20078
+   },
+   "processos": {
+    "pesquisa": 21,
+    "requerimento": 9,
+    "disponibilidade": 4
+   },
+   "substancias": [
+    [
+     "MINÉRIO DE FERRO",
+     74805
+    ],
+    [
+     "QUARTZO",
+     14503
+    ],
+    [
+     "MINÉRIO DE COBRE",
+     4604
+    ],
+    [
+     "CALCÁRIO",
+     1755
+    ]
+   ]
+  },
+  {
    "cod": "2105427",
    "nome": "Itinga do Maranhão",
-   "ha": 95072,
+   "ha": 95080,
    "pctMunicipio": 26.4,
    "porFase": {
-    "requerimento": 15662,
     "pesquisa": 50614,
+    "requerimento": 15670,
     "disponibilidade": 28796
    },
    "processos": {
-    "requerimento": 5,
     "pesquisa": 10,
+    "requerimento": 6,
     "disponibilidade": 7
    },
    "substancias": [
@@ -462,41 +496,7 @@
     ],
     [
      "AREIA",
-     3
-    ]
-   ]
-  },
-  {
-   "cod": "2101806",
-   "nome": "Benedito Leite",
-   "ha": 93902,
-   "pctMunicipio": 52.0,
-   "porFase": {
-    "pesquisa": 53707,
-    "requerimento": 20116,
-    "disponibilidade": 20078
-   },
-   "processos": {
-    "pesquisa": 21,
-    "requerimento": 8,
-    "disponibilidade": 4
-   },
-   "substancias": [
-    [
-     "MINÉRIO DE FERRO",
-     72726
-    ],
-    [
-     "QUARTZO",
-     14503
-    ],
-    [
-     "MINÉRIO DE COBRE",
-     4604
-    ],
-    [
-     "CALCÁRIO",
-     1755
+     11
     ]
    ]
   },
@@ -506,15 +506,15 @@
    "ha": 93762,
    "pctMunicipio": 16.0,
    "porFase": {
-    "requerimento": 1114,
     "disponibilidade": 42377,
     "pesquisa": 48252,
+    "requerimento": 1114,
     "lavra": 2018
    },
    "processos": {
-    "requerimento": 5,
     "disponibilidade": 14,
     "pesquisa": 12,
+    "requerimento": 5,
     "lavra": 4
    },
    "substancias": [
@@ -539,18 +539,18 @@
   {
    "cod": "2103307",
    "nome": "Codó",
-   "ha": 83426,
+   "ha": 83418,
    "pctMunicipio": 18.8,
    "porFase": {
     "lavra": 22496,
-    "requerimento": 3031,
+    "requerimento": 3023,
     "pesquisa": 54610,
     "disponibilidade": 3060,
     "outras": 229
    },
    "processos": {
     "lavra": 37,
-    "requerimento": 19,
+    "requerimento": 14,
     "pesquisa": 50,
     "disponibilidade": 9,
     "outras": 2
@@ -613,15 +613,15 @@
    "pctMunicipio": 10.1,
    "porFase": {
     "lavra": 5261,
-    "pesquisa": 48887,
     "disponibilidade": 5021,
+    "pesquisa": 48887,
     "requerimento": 16131,
     "outras": 1908
    },
    "processos": {
     "lavra": 18,
-    "pesquisa": 66,
     "disponibilidade": 9,
+    "pesquisa": 66,
     "requerimento": 13,
     "outras": 2
    },
@@ -647,26 +647,26 @@
   {
    "cod": "2103174",
    "nome": "Centro Novo do Maranhão",
-   "ha": 70380,
-   "pctMunicipio": 8.4,
+   "ha": 76401,
+   "pctMunicipio": 9.2,
    "porFase": {
     "pesquisa": 41142,
-    "requerimento": 10218,
+    "requerimento": 16239,
     "disponibilidade": 19020
    },
    "processos": {
     "pesquisa": 23,
-    "requerimento": 13,
+    "requerimento": 14,
     "disponibilidade": 8
    },
    "substancias": [
     [
-     "OURO",
-     27156
+     "MINÉRIO DE OURO",
+     29031
     ],
     [
-     "MINÉRIO DE OURO",
-     23010
+     "OURO",
+     27156
     ],
     [
      "ALUMÍNIO",
@@ -741,18 +741,18 @@
   {
    "cod": "2103505",
    "nome": "Colinas",
-   "ha": 67765,
+   "ha": 67865,
    "pctMunicipio": 33.7,
    "porFase": {
     "lavra": 223,
+    "requerimento": 275,
     "pesquisa": 64583,
-    "requerimento": 175,
     "disponibilidade": 2784
    },
    "processos": {
     "lavra": 8,
+    "requerimento": 8,
     "pesquisa": 16,
-    "requerimento": 6,
     "disponibilidade": 4
    },
    "substancias": [
@@ -762,7 +762,7 @@
     ],
     [
      "FOSFATO",
-     11133
+     11174
     ],
     [
      "TERRAS RARAS",
@@ -915,21 +915,21 @@
   {
    "cod": "2100501",
    "nome": "Alto Parnaíba",
-   "ha": 56592,
+   "ha": 56567,
    "pctMunicipio": 5.0,
    "porFase": {
     "pesquisa": 56255,
-    "requerimento": 229,
-    "disponibilidade": 8,
+    "requerimento": 204,
     "lavra": 50,
-    "outras": 50
+    "outras": 50,
+    "disponibilidade": 8
    },
    "processos": {
     "pesquisa": 40,
-    "requerimento": 20,
-    "disponibilidade": 1,
+    "requerimento": 19,
     "lavra": 1,
-    "outras": 1
+    "outras": 1,
+    "disponibilidade": 1
    },
    "substancias": [
     [
@@ -953,17 +953,17 @@
   {
    "cod": "2102804",
    "nome": "Carolina",
-   "ha": 56145,
+   "ha": 56243,
    "pctMunicipio": 8.7,
    "porFase": {
-    "requerimento": 153,
+    "requerimento": 251,
     "pesquisa": 54829,
     "lavra": 1077,
     "disponibilidade": 49,
     "outras": 37
    },
    "processos": {
-    "requerimento": 7,
+    "requerimento": 9,
     "pesquisa": 29,
     "lavra": 7,
     "disponibilidade": 1,
@@ -976,7 +976,7 @@
     ],
     [
      "AREIA",
-     9167
+     9265
     ],
     [
      "ILMENITA",
@@ -1027,62 +1027,26 @@
   {
    "cod": "2110807",
    "nome": "São Félix de Balsas",
-   "ha": 52161,
-   "pctMunicipio": 25.3,
+   "ha": 52172,
+   "pctMunicipio": 25.4,
    "porFase": {
     "pesquisa": 18132,
+    "requerimento": 11,
     "disponibilidade": 34029
    },
    "processos": {
     "pesquisa": 10,
+    "requerimento": 1,
     "disponibilidade": 5
    },
    "substancias": [
     [
      "MINÉRIO DE FERRO",
-     48917
+     48928
     ],
     [
      "MINÉRIO DE ALUMÍNIO",
      3244
-    ]
-   ]
-  },
-  {
-   "cod": "2109007",
-   "nome": "Porto Franco",
-   "ha": 44701,
-   "pctMunicipio": 31.3,
-   "porFase": {
-    "lavra": 424,
-    "requerimento": 6069,
-    "pesquisa": 31395,
-    "disponibilidade": 6776,
-    "outras": 37
-   },
-   "processos": {
-    "lavra": 10,
-    "requerimento": 10,
-    "pesquisa": 20,
-    "disponibilidade": 3,
-    "outras": 1
-   },
-   "substancias": [
-    [
-     "MINÉRIO DE FERRO",
-     23882
-    ],
-    [
-     "FOSFATO",
-     17580
-    ],
-    [
-     "BASALTO",
-     2877
-    ],
-    [
-     "AREIA",
-     218
     ]
    ]
   },
@@ -1113,19 +1077,59 @@
    ]
   },
   {
-   "cod": "2104057",
-   "nome": "Estreito",
-   "ha": 44462,
-   "pctMunicipio": 16.2,
+   "cod": "2109007",
+   "nome": "Porto Franco",
+   "ha": 44618,
+   "pctMunicipio": 31.3,
    "porFase": {
-    "lavra": 82,
-    "pesquisa": 37606,
-    "disponibilidade": 6774
+    "lavra": 382,
+    "requerimento": 6069,
+    "pesquisa": 31354,
+    "disponibilidade": 6776,
+    "outras": 37
    },
    "processos": {
-    "lavra": 3,
+    "lavra": 9,
+    "requerimento": 10,
+    "pesquisa": 19,
+    "disponibilidade": 3,
+    "outras": 1
+   },
+   "substancias": [
+    [
+     "MINÉRIO DE FERRO",
+     23882
+    ],
+    [
+     "FOSFATO",
+     17580
+    ],
+    [
+     "BASALTO",
+     2794
+    ],
+    [
+     "AREIA",
+     218
+    ]
+   ]
+  },
+  {
+   "cod": "2104057",
+   "nome": "Estreito",
+   "ha": 44512,
+   "pctMunicipio": 16.3,
+   "porFase": {
+    "pesquisa": 37606,
+    "lavra": 82,
+    "disponibilidade": 6774,
+    "requerimento": 50
+   },
+   "processos": {
     "pesquisa": 8,
-    "disponibilidade": 3
+    "lavra": 3,
+    "disponibilidade": 3,
+    "requerimento": 1
    },
    "substancias": [
     [
@@ -1323,17 +1327,17 @@
   {
    "cod": "2111300",
    "nome": "São Luís",
-   "ha": 35926,
-   "pctMunicipio": 42.8,
+   "ha": 35732,
+   "pctMunicipio": 42.5,
    "porFase": {
     "lavra": 768,
-    "pesquisa": 7674,
+    "pesquisa": 7481,
     "requerimento": 26373,
     "disponibilidade": 1111
    },
    "processos": {
     "lavra": 33,
-    "pesquisa": 36,
+    "pesquisa": 34,
     "requerimento": 49,
     "disponibilidade": 3
    },
@@ -1344,7 +1348,7 @@
     ],
     [
      "AREIA",
-     7114
+     6920
     ],
     [
      "MINÉRIO DE COBRE",
@@ -1363,14 +1367,14 @@
    "pctMunicipio": 23.3,
    "porFase": {
     "disponibilidade": 22864,
-    "pesquisa": 9842,
     "requerimento": 1552,
+    "pesquisa": 9842,
     "lavra": 131
    },
    "processos": {
     "disponibilidade": 7,
-    "pesquisa": 4,
     "requerimento": 3,
+    "pesquisa": 4,
     "lavra": 3
    },
    "substancias": [
@@ -1398,14 +1402,14 @@
    "ha": 34263,
    "pctMunicipio": 34.5,
    "porFase": {
-    "requerimento": 1051,
     "pesquisa": 32719,
+    "requerimento": 1051,
     "lavra": 112,
     "disponibilidade": 381
    },
    "processos": {
-    "requerimento": 2,
     "pesquisa": 24,
+    "requerimento": 2,
     "lavra": 3,
     "disponibilidade": 2
    },
@@ -1493,17 +1497,17 @@
   {
    "cod": "2103208",
    "nome": "Chapadinha",
-   "ha": 31700,
+   "ha": 31750,
    "pctMunicipio": 9.6,
    "porFase": {
     "lavra": 453,
-    "requerimento": 136,
+    "requerimento": 186,
     "disponibilidade": 93,
     "pesquisa": 31017
    },
    "processos": {
     "lavra": 21,
-    "requerimento": 6,
+    "requerimento": 7,
     "disponibilidade": 5,
     "pesquisa": 21
    },
@@ -1518,7 +1522,7 @@
     ],
     [
      "AREIA",
-     528
+     578
     ],
     [
      "ARGILA",
@@ -1669,15 +1673,15 @@
    "pctMunicipio": 18.7,
    "porFase": {
     "pesquisa": 3773,
-    "disponibilidade": 21699,
     "lavra": 35,
-    "requerimento": 2992
+    "requerimento": 2992,
+    "disponibilidade": 21699
    },
    "processos": {
     "pesquisa": 5,
-    "disponibilidade": 16,
     "lavra": 1,
-    "requerimento": 3
+    "requerimento": 3,
+    "disponibilidade": 16
    },
    "substancias": [
     [
@@ -1701,17 +1705,17 @@
   {
    "cod": "2109551",
    "nome": "Ribamar Fiquene",
-   "ha": 26893,
-   "pctMunicipio": 35.6,
+   "ha": 27969,
+   "pctMunicipio": 37.0,
    "porFase": {
-    "requerimento": 17608,
     "lavra": 116,
+    "requerimento": 18685,
     "pesquisa": 4835,
     "disponibilidade": 4334
    },
    "processos": {
-    "requerimento": 7,
     "lavra": 3,
+    "requerimento": 9,
     "pesquisa": 10,
     "disponibilidade": 6
    },
@@ -1735,50 +1739,18 @@
    ]
   },
   {
-   "cod": "2111250",
-   "nome": "São José dos Basílios",
-   "ha": 26408,
-   "pctMunicipio": 72.1,
-   "porFase": {
-    "pesquisa": 3748,
-    "requerimento": 22660
-   },
-   "processos": {
-    "pesquisa": 4,
-    "requerimento": 9
-   },
-   "substancias": [
-    [
-     "FOSFATO",
-     25458
-    ],
-    [
-     "ARGILA",
-     469
-    ],
-    [
-     "MINÉRIO DE FERRO",
-     404
-    ],
-    [
-     "AREIA",
-     77
-    ]
-   ]
-  },
-  {
    "cod": "2110856",
    "nome": "São Francisco do Brejão",
    "ha": 26085,
    "pctMunicipio": 34.7,
    "porFase": {
-    "disponibilidade": 7997,
     "pesquisa": 12509,
+    "disponibilidade": 7997,
     "lavra": 5579
    },
    "processos": {
-    "disponibilidade": 2,
     "pesquisa": 2,
+    "disponibilidade": 2,
     "lavra": 2
    },
    "substancias": [
@@ -1821,20 +1793,52 @@
    ]
   },
   {
+   "cod": "2111250",
+   "nome": "São José dos Basílios",
+   "ha": 25781,
+   "pctMunicipio": 70.4,
+   "porFase": {
+    "pesquisa": 3748,
+    "requerimento": 22033
+   },
+   "processos": {
+    "pesquisa": 4,
+    "requerimento": 8
+   },
+   "substancias": [
+    [
+     "FOSFATO",
+     24832
+    ],
+    [
+     "ARGILA",
+     469
+    ],
+    [
+     "MINÉRIO DE FERRO",
+     404
+    ],
+    [
+     "AREIA",
+     77
+    ]
+   ]
+  },
+  {
    "cod": "2101509",
    "nome": "Barão de Grajaú",
    "ha": 23715,
    "pctMunicipio": 10.4,
    "porFase": {
-    "outras": 2132,
     "lavra": 119,
+    "outras": 2132,
     "pesquisa": 1419,
     "requerimento": 35,
     "disponibilidade": 20010
    },
    "processos": {
-    "outras": 2,
     "lavra": 11,
+    "outras": 2,
     "pesquisa": 2,
     "requerimento": 1,
     "disponibilidade": 12
@@ -1927,7 +1931,7 @@
    },
    "processos": {
     "pesquisa": 3,
-    "requerimento": 1
+    "requerimento": 2
    },
    "substancias": [
     [
@@ -1946,18 +1950,18 @@
    "ha": 22253,
    "pctMunicipio": 32.0,
    "porFase": {
-    "lavra": 1251,
+    "lavra": 1283,
     "pesquisa": 10636,
-    "requerimento": 4046,
-    "disponibilidade": 6298,
-    "outras": 22
+    "requerimento": 4013,
+    "outras": 22,
+    "disponibilidade": 6298
    },
    "processos": {
-    "lavra": 30,
+    "lavra": 31,
     "pesquisa": 48,
-    "requerimento": 23,
-    "disponibilidade": 8,
-    "outras": 2
+    "requerimento": 22,
+    "outras": 2,
+    "disponibilidade": 8
    },
    "substancias": [
     [
@@ -2058,14 +2062,14 @@
    "porFase": {
     "pesquisa": 9214,
     "lavra": 1889,
-    "disponibilidade": 260,
-    "requerimento": 9502
+    "requerimento": 9502,
+    "disponibilidade": 260
    },
    "processos": {
     "pesquisa": 13,
     "lavra": 30,
-    "disponibilidade": 8,
-    "requerimento": 13
+    "requerimento": 13,
+    "disponibilidade": 8
    },
    "substancias": [
     [
@@ -2183,18 +2187,18 @@
   {
    "cod": "2103000",
    "nome": "Caxias",
-   "ha": 19036,
+   "ha": 19022,
    "pctMunicipio": 3.6,
    "porFase": {
     "lavra": 390,
-    "disponibilidade": 3449,
     "requerimento": 198,
-    "pesquisa": 14999
+    "disponibilidade": 3449,
+    "pesquisa": 14984
    },
    "processos": {
     "lavra": 19,
-    "disponibilidade": 10,
     "requerimento": 9,
+    "disponibilidade": 10,
     "pesquisa": 25
    },
    "substancias": [
@@ -2212,7 +2216,7 @@
     ],
     [
      "BASALTO",
-     1600
+     1585
     ]
    ]
   },
@@ -2313,16 +2317,16 @@
   {
    "cod": "2100956",
    "nome": "Arame",
-   "ha": 16455,
+   "ha": 16475,
    "pctMunicipio": 5.4,
    "porFase": {
     "pesquisa": 6349,
-    "requerimento": 7,
+    "requerimento": 26,
     "disponibilidade": 10099
    },
    "processos": {
     "pesquisa": 1,
-    "requerimento": 2,
+    "requerimento": 3,
     "disponibilidade": 1
    },
    "substancias": [
@@ -2332,7 +2336,7 @@
     ],
     [
      "AREIA",
-     7
+     26
     ]
    ]
   },
@@ -2431,24 +2435,24 @@
   {
    "cod": "2112209",
    "nome": "Timon",
-   "ha": 14548,
+   "ha": 14567,
    "pctMunicipio": 8.2,
    "porFase": {
-    "pesquisa": 11907,
     "lavra": 1181,
     "disponibilidade": 283,
-    "requerimento": 1177
+    "pesquisa": 12898,
+    "requerimento": 206
    },
    "processos": {
-    "pesquisa": 42,
     "lavra": 36,
     "disponibilidade": 6,
+    "pesquisa": 43,
     "requerimento": 8
    },
    "substancias": [
     [
      "DIABÁSIO",
-     4092
+     4111
     ],
     [
      "BASALTO",
@@ -2835,6 +2839,42 @@
    ]
   },
   {
+   "cod": "2107704",
+   "nome": "Paraibano",
+   "ha": 9290,
+   "pctMunicipio": 17.2,
+   "porFase": {
+    "lavra": 16,
+    "pesquisa": 903,
+    "requerimento": 870,
+    "disponibilidade": 7501
+   },
+   "processos": {
+    "lavra": 2,
+    "pesquisa": 2,
+    "requerimento": 2,
+    "disponibilidade": 8
+   },
+   "substancias": [
+    [
+     "MINÉRIO DE FERRO",
+     7830
+    ],
+    [
+     "GRANITO",
+     870
+    ],
+    [
+     "CALCÁRIO",
+     574
+    ],
+    [
+     "ARGILA",
+     16
+    ]
+   ]
+  },
+  {
    "cod": "2111201",
    "nome": "São José de Ribamar",
    "ha": 9013,
@@ -2867,36 +2907,6 @@
     [
      "LATERITA",
      109
-    ]
-   ]
-  },
-  {
-   "cod": "2107704",
-   "nome": "Paraibano",
-   "ha": 8420,
-   "pctMunicipio": 15.6,
-   "porFase": {
-    "lavra": 16,
-    "pesquisa": 903,
-    "disponibilidade": 7501
-   },
-   "processos": {
-    "lavra": 2,
-    "pesquisa": 2,
-    "disponibilidade": 8
-   },
-   "substancias": [
-    [
-     "MINÉRIO DE FERRO",
-     7830
-    ],
-    [
-     "CALCÁRIO",
-     574
-    ],
-    [
-     "ARGILA",
-     16
     ]
    ]
   },
@@ -3041,42 +3051,6 @@
    ]
   },
   {
-   "cod": "2105609",
-   "nome": "Joselândia",
-   "ha": 6334,
-   "pctMunicipio": 9.2,
-   "porFase": {
-    "disponibilidade": 20,
-    "lavra": 14,
-    "pesquisa": 3724,
-    "requerimento": 2576
-   },
-   "processos": {
-    "disponibilidade": 1,
-    "lavra": 2,
-    "pesquisa": 4,
-    "requerimento": 6
-   },
-   "substancias": [
-    [
-     "MINÉRIO DE FERRO",
-     2681
-    ],
-    [
-     "FOSFATO",
-     2569
-    ],
-    [
-     "AREIA",
-     935
-    ],
-    [
-     "ILMENITA",
-     129
-    ]
-   ]
-  },
-  {
    "cod": "2105658",
    "nome": "Junco do Maranhão",
    "ha": 6252,
@@ -3199,28 +3173,38 @@
    ]
   },
   {
-   "cod": "2103802",
-   "nome": "Dom Pedro",
-   "ha": 4863,
-   "pctMunicipio": 13.0,
+   "cod": "2105609",
+   "nome": "Joselândia",
+   "ha": 4945,
+   "pctMunicipio": 7.2,
    "porFase": {
-    "lavra": 3,
-    "requerimento": 2122,
-    "pesquisa": 2738
+    "disponibilidade": 20,
+    "lavra": 14,
+    "pesquisa": 3724,
+    "requerimento": 1186
    },
    "processos": {
-    "lavra": 1,
-    "requerimento": 4,
-    "pesquisa": 1
+    "disponibilidade": 1,
+    "lavra": 2,
+    "pesquisa": 4,
+    "requerimento": 5
    },
    "substancias": [
     [
-     "FOSFATO",
-     4859
+     "MINÉRIO DE FERRO",
+     2681
     ],
     [
-     "ARGILA",
-     3
+     "FOSFATO",
+     1179
+    ],
+    [
+     "AREIA",
+     935
+    ],
+    [
+     "ILMENITA",
+     129
     ]
    ]
   },
@@ -3289,26 +3273,26 @@
   {
    "cod": "2110203",
    "nome": "Santa Rita",
-   "ha": 4659,
-   "pctMunicipio": 6.5,
+   "ha": 4609,
+   "pctMunicipio": 6.4,
    "porFase": {
-    "pesquisa": 4163,
     "lavra": 347,
     "requerimento": 24,
+    "pesquisa": 4112,
     "disponibilidade": 75,
     "outras": 51
    },
    "processos": {
-    "pesquisa": 15,
     "lavra": 9,
     "requerimento": 2,
+    "pesquisa": 14,
     "disponibilidade": 3,
     "outras": 1
    },
    "substancias": [
     [
      "AREIA",
-     2011
+     1961
     ],
     [
      "MINÉRIO DE OURO",
@@ -3321,6 +3305,32 @@
     [
      "GRANITO",
      225
+    ]
+   ]
+  },
+  {
+   "cod": "2103802",
+   "nome": "Dom Pedro",
+   "ha": 4284,
+   "pctMunicipio": 11.4,
+   "porFase": {
+    "lavra": 3,
+    "pesquisa": 2738,
+    "requerimento": 1543
+   },
+   "processos": {
+    "lavra": 1,
+    "pesquisa": 1,
+    "requerimento": 2
+   },
+   "substancias": [
+    [
+     "FOSFATO",
+     4281
+    ],
+    [
+     "ARGILA",
+     3
     ]
    ]
   },
@@ -3496,13 +3506,13 @@
    "ha": 2805,
    "pctMunicipio": 3.6,
    "porFase": {
-    "requerimento": 1064,
     "lavra": 3,
+    "requerimento": 1064,
     "pesquisa": 1738
    },
    "processos": {
-    "requerimento": 1,
     "lavra": 2,
+    "requerimento": 1,
     "pesquisa": 3
    },
    "substancias": [
@@ -3547,22 +3557,22 @@
   {
    "cod": "2101970",
    "nome": "Boa Vista do Gurupi",
-   "ha": 2411,
+   "ha": 2419,
    "pctMunicipio": 5.9,
    "porFase": {
+    "requerimento": 678,
     "pesquisa": 836,
-    "requerimento": 670,
     "disponibilidade": 905
    },
    "processos": {
+    "requerimento": 5,
     "pesquisa": 2,
-    "requerimento": 4,
     "disponibilidade": 1
    },
    "substancias": [
     [
      "MINÉRIO DE OURO",
-     1575
+     1583
     ],
     [
      "QUARTZO",
@@ -3685,18 +3695,18 @@
   {
    "cod": "2105401",
    "nome": "Itapecuru Mirim",
-   "ha": 2037,
+   "ha": 2040,
    "pctMunicipio": 1.4,
    "porFase": {
     "lavra": 778,
-    "requerimento": 259,
     "disponibilidade": 105,
+    "requerimento": 261,
     "pesquisa": 895
    },
    "processos": {
     "lavra": 32,
-    "requerimento": 10,
     "disponibilidade": 6,
+    "requerimento": 11,
     "pesquisa": 3
    },
    "substancias": [
@@ -3714,7 +3724,7 @@
     ],
     [
      "AREIA",
-     239
+     242
     ]
    ]
   },
@@ -3764,14 +3774,14 @@
    "ha": 1818,
    "pctMunicipio": 5.0,
    "porFase": {
-    "lavra": 52,
     "pesquisa": 1092,
+    "lavra": 52,
     "requerimento": 664,
     "disponibilidade": 11
    },
    "processos": {
-    "lavra": 4,
     "pesquisa": 9,
+    "lavra": 4,
     "requerimento": 6,
     "disponibilidade": 1
    },
@@ -3816,13 +3826,13 @@
    "ha": 1463,
    "pctMunicipio": 2.0,
    "porFase": {
-    "lavra": 40,
     "pesquisa": 1003,
+    "lavra": 40,
     "requerimento": 420
    },
    "processos": {
-    "lavra": 2,
     "pesquisa": 7,
+    "lavra": 2,
     "requerimento": 5
    },
    "substancias": [
@@ -4022,15 +4032,15 @@
    "ha": 1142,
    "pctMunicipio": 0.7,
    "porFase": {
+    "lavra": 11,
     "requerimento": 65,
     "disponibilidade": 32,
-    "lavra": 11,
     "pesquisa": 1034
    },
    "processos": {
+    "lavra": 3,
     "requerimento": 4,
     "disponibilidade": 1,
-    "lavra": 3,
     "pesquisa": 5
    },
    "substancias": [
@@ -4178,13 +4188,13 @@
    "ha": 861,
    "pctMunicipio": 2.5,
    "porFase": {
-    "lavra": 108,
     "pesquisa": 751,
+    "lavra": 108,
     "requerimento": 2
    },
    "processos": {
-    "lavra": 4,
     "pesquisa": 3,
+    "lavra": 4,
     "requerimento": 1
    },
    "substancias": [
@@ -4209,22 +4219,22 @@
   {
    "cod": "2108207",
    "nome": "Pedreiras",
-   "ha": 725,
+   "ha": 734,
    "pctMunicipio": 2.5,
    "porFase": {
     "lavra": 84,
     "pesquisa": 625,
-    "requerimento": 16
+    "requerimento": 25
    },
    "processos": {
     "lavra": 4,
     "pesquisa": 2,
-    "requerimento": 2
+    "requerimento": 3
    },
    "substancias": [
     [
      "AREIA",
-     725
+     734
     ]
    ]
   },
@@ -4258,14 +4268,14 @@
    "ha": 668,
    "pctMunicipio": 0.6,
    "porFase": {
-    "pesquisa": 537,
     "requerimento": 14,
+    "pesquisa": 537,
     "disponibilidade": 42,
     "lavra": 75
    },
    "processos": {
-    "pesquisa": 6,
     "requerimento": 1,
+    "pesquisa": 6,
     "disponibilidade": 1,
     "lavra": 2
    },
@@ -4321,14 +4331,14 @@
    "pctMunicipio": 0.8,
    "porFase": {
     "requerimento": 78,
-    "disponibilidade": 27,
     "lavra": 16,
+    "disponibilidade": 27,
     "pesquisa": 473
    },
    "processos": {
     "requerimento": 5,
-    "disponibilidade": 3,
     "lavra": 2,
+    "disponibilidade": 3,
     "pesquisa": 1
    },
    "substancias": [
@@ -4385,17 +4395,17 @@
   {
    "cod": "2101772",
    "nome": "Bela Vista do Maranhão",
-   "ha": 523,
-   "pctMunicipio": 3.5,
+   "ha": 551,
+   "pctMunicipio": 3.7,
    "porFase": {
     "lavra": 151,
-    "requerimento": 14,
+    "requerimento": 42,
     "pesquisa": 344,
     "disponibilidade": 14
    },
    "processos": {
     "lavra": 8,
-    "requerimento": 1,
+    "requerimento": 2,
     "pesquisa": 3,
     "disponibilidade": 1
    },
@@ -4403,6 +4413,10 @@
     [
      "AREIA",
      504
+    ],
+    [
+     "ARGILA",
+     28
     ],
     [
      "ÁGUA MINERAL",
@@ -4559,6 +4573,30 @@
    ]
   },
   {
+   "cod": "2112233",
+   "nome": "Trizidela do Vale",
+   "ha": 164,
+   "pctMunicipio": 0.7,
+   "porFase": {
+    "lavra": 83,
+    "requerimento": 81
+   },
+   "processos": {
+    "lavra": 3,
+    "requerimento": 4
+   },
+   "substancias": [
+    [
+     "ARGILA",
+     88
+    ],
+    [
+     "AREIA",
+     76
+    ]
+   ]
+  },
+  {
    "cod": "2111789",
    "nome": "Serrano do Maranhão",
    "ha": 156,
@@ -4621,30 +4659,6 @@
     [
      "AREIA",
      135
-    ]
-   ]
-  },
-  {
-   "cod": "2112233",
-   "nome": "Trizidela do Vale",
-   "ha": 128,
-   "pctMunicipio": 0.6,
-   "porFase": {
-    "lavra": 83,
-    "requerimento": 45
-   },
-   "processos": {
-    "lavra": 3,
-    "requerimento": 3
-   },
-   "substancias": [
-    [
-     "ARGILA",
-     88
-    ],
-    [
-     "AREIA",
-     40
     ]
    ]
   },
@@ -4834,12 +4848,12 @@
    "ha": 80,
    "pctMunicipio": 0.1,
    "porFase": {
-    "lavra": 30,
-    "disponibilidade": 51
+    "disponibilidade": 51,
+    "lavra": 30
    },
    "processos": {
-    "lavra": 1,
-    "disponibilidade": 1
+    "disponibilidade": 1,
+    "lavra": 1
    },
    "substancias": [
     [
@@ -5163,24 +5177,6 @@
    ]
   },
   {
-   "cod": "2111706",
-   "nome": "São Vicente Ferrer",
-   "ha": 24,
-   "pctMunicipio": 0.1,
-   "porFase": {
-    "lavra": 24
-   },
-   "processos": {
-    "lavra": 1
-   },
-   "substancias": [
-    [
-     "ARGILA",
-     24
-    ]
-   ]
-  },
-  {
    "cod": "2109304",
    "nome": "Presidente Vargas",
    "ha": 24,
@@ -5194,6 +5190,24 @@
    "substancias": [
     [
      "AREIA",
+     24
+    ]
+   ]
+  },
+  {
+   "cod": "2111706",
+   "nome": "São Vicente Ferrer",
+   "ha": 24,
+   "pctMunicipio": 0.1,
+   "porFase": {
+    "lavra": 24
+   },
+   "processos": {
+    "lavra": 1
+   },
+   "substancias": [
+    [
+     "ARGILA",
      24
     ]
    ]
@@ -5436,17 +5450,17 @@
   },
   {
    "ha": 10104,
-   "processo": "800814/1986",
-   "subs": "OURO",
-   "fase": "AUTORIZAÇÃO DE PESQUISA",
-   "ano": 1986
-  },
-  {
-   "ha": 10104,
    "processo": "800331/1991",
    "subs": "OURO",
    "fase": "AUTORIZAÇÃO DE PESQUISA",
    "ano": 1991
+  },
+  {
+   "ha": 10104,
+   "processo": "800814/1986",
+   "subs": "OURO",
+   "fase": "AUTORIZAÇÃO DE PESQUISA",
+   "ano": 1986
   },
   {
    "ha": 10100,
@@ -5737,7 +5751,7 @@
   ],
   [
    2013,
-   107
+   106
   ],
   [
    2014,
@@ -5745,7 +5759,7 @@
   ],
   [
    2015,
-   122
+   121
   ],
   [
    2016,
@@ -5757,7 +5771,7 @@
   ],
   [
    2018,
-   105
+   103
   ],
   [
    2019,
@@ -5773,7 +5787,7 @@
   ],
   [
    2022,
-   191
+   190
   ],
   [
    2023,
@@ -5781,21 +5795,21 @@
   ],
   [
    2024,
-   302
+   301
   ],
   [
    2025,
-   211
+   208
   ],
   [
    2026,
-   167
+   182
   ]
  ],
  "titularesMaiorArea": [
   [
    "MINERACAO MONTE FORMOSO LTDA",
-   315157
+   315117
   ],
   [
    "União Pesquisas Minerais Ltda",
@@ -5847,7 +5861,7 @@
   ],
   [
    "ENGEO ENGENHARIA, GEOLOGIA E COMERCIO LTDA",
-   65907
+   55002
   ],
   [
    "Pessoa física",
