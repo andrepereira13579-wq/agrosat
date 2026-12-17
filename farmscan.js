@@ -229,7 +229,7 @@
       { feats: (R.prot && !R.prot.erro ? Object.values(R.prot).flatMap(v => Array.isArray(v) ? v : []) : []), cor: '#c084fc', fill: 'rgba(192,132,252,.25)', larg: 2 },
       { feats: R.emb || [], cor: '#ff3b3b', fill: 'rgba(255,59,59,.35)', larg: 2 },
     ], pontos: ((R.fogo && R.fogo.focos) || []).map(o => ({ lon: +o.lon, lat: +o.lat, cor: '#ff7a00', r: 6 })) });
-    if (R.prodes) M.prodes = await mapa(f, { camadas: [{ feats: R.prodes, cor: '#ff9800', fill: 'rgba(255,152,0,.45)', larg: 1.5 }] });
+    if (R.prodes && R.prodes.length) M.prodes = await mapa(f, { camadas: [{ feats: R.prodes, cor: '#ff9800', fill: 'rgba(255,152,0,.45)', larg: 1.5 }] });
     if (A.deter && A.deter.rows) M.deter = await mapa(f, { camadas: [{ feats: A.deter.rows.map(r => r.ft), cor: '#ff2d55', fill: 'rgba(255,45,85,.35)', larg: 1.5 }] });
     if (R.aq) {
       const q = R.aq, paleta = ['#ffe08a', '#ffb347', '#ff7f2a', '#e8452c', '#a8121c', '#6b0a10'], cores = {};

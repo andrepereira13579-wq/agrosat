@@ -53,7 +53,7 @@ async function deterNaArea(b) {
   const out = []; let erro = null, ok = 0;
   for (const [ws, camada, nome] of [['deter-amz', 'deter_amz', 'Amazônia'], ['deter-cerrado-nb', 'deter_cerrado', 'Cerrado']]) {
     try {
-      const fc = await getGeo(`${TB}/${ws}/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=${ws}:${camada}&outputFormat=application/json&srsName=EPSG:4326&maxFeatures=1000&bbox=${bboxStr(b)}`);
+      const fc = await tbCamada(ws, camada, b, { pagina: 1000, maxPaginas: 1 });   // terrabrasilis.js: tentativas com espera crescente
       fc.features.forEach(f => f.properties._fonte = nome); out.push(...fc.features); ok++;
     } catch (e) { erro = e; }
   }

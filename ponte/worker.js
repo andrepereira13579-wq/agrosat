@@ -10,7 +10,7 @@
                                               gerada toda semana por ferramentas/base_propria.py
 */
 
-const VERSAO_PONTE = 3;   // o app compara com a sua cópia e avisa quando a ponte precisa ser atualizada
+const VERSAO_PONTE = 4;   // o app compara com a sua cópia e avisa quando a ponte precisa ser atualizada
 const PERMITIDOS = [
   'geoserver.car.gov.br',          // CAR / SICAR
   'acervofundiario.incra.gov.br',  // SIGEF / INCRA
@@ -65,7 +65,9 @@ async function repassar(alvo, req) {
   const cab = { 'User-Agent': UA, 'Accept': '*/*' };
   const range = req && req.headers.get('Range');
   if (range) cab['Range'] = range;   // leitura parcial de imagens (COG)
-  const r = await fetch(u.toString(), { headers: cab, cf: range ? undefined : { cacheTtl: 3600, cacheEverything: true } });
+  // Guarda só respostas boas. Antes guardava tudo por 1 h, inclusive erro 502 do órgão: as novas tentativas
+  // do app recebiam o mesmo erro guardado (causa do "PRODES 502 após três tentativas", 17/12/2026).
+  const r = await fetch(u.toString(), { headers: cab, cf: range ? undefined : { cacheEverything: true, cacheTtlByStatus: { '200-299': 3600, '404': 60, '500-599': 0 } } });
   const h = new Headers(CORS);
   h.set('Content-Type', r.headers.get('Content-Type') || 'application/octet-stream');
   for (const k of ['Content-Range', 'Content-Length', 'Accept-Ranges']) if (r.headers.get(k)) h.set(k, r.headers.get(k));
@@ -88,7 +90,7 @@ async function focos(params) {
   await Promise.all(Array.from({ length: dias + 1 }, async (_, k) => {
     const nome = `focos_diario_br_${diaUTC(k)}.csv`;
     try {
-      const r = await fetch(base + nome, { headers: { 'User-Agent': UA }, cf: { cacheTtl: k === 0 ? 1800 : 86400, cacheEverything: true } });
+      const r = await fetch(base + nome, { headers: { 'User-Agent': UA }, cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': k === 0 ? 1800 : 86400, '404': 300, '500-599': 0 } } });
       if (!r.ok) return;
       const txt = await r.text();
       const linhas = txt.split(/\r?\n/);
