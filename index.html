@@ -6,7 +6,7 @@
 <title>AgroSat — Monitoramento de fazendas por satélite</title>
 <link rel="stylesheet" href="lib/leaflet.css">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=202612171200">
+<link rel="stylesheet" href="style.css?v=202612191200">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0d1510">
 <link rel="icon" href="icone-192.png">
@@ -174,6 +174,11 @@
         <p class="hint">Separa mata, pasto formado, pasto degradado, juquira/pasto sujo, juquira que avançou sobre pasto, solo exposto e água, pelo comportamento da vegetação nas águas e na seca dos últimos 12 meses. Leva de 30 s a 2 min.</p>
         <button class="btn full" id="cobBtn">🔍 Classificar cobertura da fazenda</button>
         <div class="stats" id="cobRes" hidden></div>
+        <h4 style="margin:14px 0 4px">Tendência do vigor ao longo dos anos</h4>
+        <p class="hint">Compara o pico de verde das águas (jan a mai) de cada ano, ponto a ponto, e mostra onde o vigor vem caindo ou subindo. É alerta de mudança para orientar vistoria, não laudo de degradação. Leva de 1 a 3 min.</p>
+        <div class="row"><label>Período <select id="tdvAnos"><option value="5">últimos 5 anos</option><option value="6" selected>últimos 6 anos</option><option value="8">últimos 8 anos</option></select></label></div>
+        <button class="btn full" id="tdvBtn">📉 Ver tendência do vigor</button>
+        <div class="stats" id="tdvRes" hidden></div>
       </div>
       <div class="tab" id="tab-terreno" hidden>
         <p class="hint">Declividade e altitude da fazenda, a partir do relevo de satélite (SRTM). Classes de relevo da Embrapa, áreas acima de 45° e média por divisão.</p>
@@ -203,7 +208,7 @@
         <p class="hint">Dados públicos consultados na hora. Não substituem certidões oficiais.</p>
       </div>
     </div>
-    <footer class="foot">Imagens: Copernicus Sentinel‑2 (ESA), via catálogo Earth Search (AWS). Mapa base: Esri World Imagery. · versão 202612171200</footer>
+    <footer class="foot">Imagens: Copernicus Sentinel‑2 (ESA), via catálogo Earth Search (AWS). Mapa base: Esri World Imagery. · versão 202612191200</footer>
   </section>
 </main>
 
@@ -335,41 +340,42 @@
 <script src="lib/jszip.min.js"></script>
 <script src="lib/shp.min.js"></script>
 <script src="lib/turf.min.js"></script>
-<script src="config.js?v=202612171200"></script>
-<script src="app.js?v=202612171200"></script>
-<script src="dados.js?v=202612171200"></script>
-<script src="terrabrasilis.js?v=202612171200"></script>
-<script src="credito.js?v=202612171200"></script>
-<script src="integracao.js?v=202612171200"></script>
-<script src="extras.js?v=202612171200"></script>
-<script src="kmls.js?v=202612171200"></script>
+<script src="config.js?v=202612191200"></script>
+<script src="app.js?v=202612191200"></script>
+<script src="dados.js?v=202612191200"></script>
+<script src="terrabrasilis.js?v=202612191200"></script>
+<script src="credito.js?v=202612191200"></script>
+<script src="integracao.js?v=202612191200"></script>
+<script src="extras.js?v=202612191200"></script>
+<script src="kmls.js?v=202612191200"></script>
 <script src="lib/maplibre-gl.js"></script>
-<script src="tresd.js?v=202612171200"></script>
-<script src="local.js?v=202612171200"></script>
-<script src="whats.js?v=202612171200"></script>
-<script src="camadas.js?v=202612171200"></script>
-<script src="mapbiomas.js?v=202612171200"></script>
-<script src="terreno.js?v=202612171200"></script>
-<script src="imagem.js?v=202612171200"></script>
-<script src="consultas2.js?v=202612171200"></script>
-<script src="terraclass.js?v=202612171200"></script>
-<script src="prodes.js?v=202612171200"></script>
-<script src="alternativas.js?v=202612171200"></script>
-<script src="limpa.js?v=202612171200"></script>
-<script src="cobertura.js?v=202612171200"></script>
-<script src="entorno.js?v=202612171200"></script>
-<script src="lotacao.js?v=202612171200"></script>
-<script src="pdf.js?v=202612171200"></script>
-<script src="aptidao.js?v=202612171200"></script>
-<script src="farmscan.js?v=202612171200"></script>
-<script src="ponte-atualizar.js?v=202612171200"></script>
-<script src="inteligencia/nucleo.js?v=202612171200"></script>
-<script src="inteligencia/coordenador.js?v=202612171200"></script>
-<script src="inteligencia/agentes/car.js?v=202612171200"></script>
-<script src="inteligencia/agentes/prodes.js?v=202612171200"></script>
-<script src="inteligencia/agentes/sigef.js?v=202612171200"></script>
-<script src="inteligencia/agentes/embargos.js?v=202612171200"></script>
+<script src="tresd.js?v=202612191200"></script>
+<script src="local.js?v=202612191200"></script>
+<script src="whats.js?v=202612191200"></script>
+<script src="camadas.js?v=202612191200"></script>
+<script src="mapbiomas.js?v=202612191200"></script>
+<script src="terreno.js?v=202612191200"></script>
+<script src="imagem.js?v=202612191200"></script>
+<script src="consultas2.js?v=202612191200"></script>
+<script src="terraclass.js?v=202612191200"></script>
+<script src="prodes.js?v=202612191200"></script>
+<script src="alternativas.js?v=202612191200"></script>
+<script src="limpa.js?v=202612191200"></script>
+<script src="cobertura.js?v=202612191200"></script>
+<script src="tendencia.js?v=202612191200"></script>
+<script src="entorno.js?v=202612191200"></script>
+<script src="lotacao.js?v=202612191200"></script>
+<script src="pdf.js?v=202612191200"></script>
+<script src="aptidao.js?v=202612191200"></script>
+<script src="farmscan.js?v=202612191200"></script>
+<script src="ponte-atualizar.js?v=202612191200"></script>
+<script src="inteligencia/nucleo.js?v=202612191200"></script>
+<script src="inteligencia/coordenador.js?v=202612191200"></script>
+<script src="inteligencia/agentes/car.js?v=202612191200"></script>
+<script src="inteligencia/agentes/prodes.js?v=202612191200"></script>
+<script src="inteligencia/agentes/sigef.js?v=202612191200"></script>
+<script src="inteligencia/agentes/embargos.js?v=202612191200"></script>
 <script src="lib/supabase.js"></script>
-<script src="conta.js?v=202612171200"></script>
+<script src="conta.js?v=202612191200"></script>
 </body>
 </html>
