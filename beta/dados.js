@@ -115,7 +115,7 @@ async function carPorCodigo(cod) {
   if (!fs.length) throw new Error('CAR não encontrado. Confira o código.');
   return fs[0];
 }
-// Base própria do AgroSat: cópia semanal de CAR, SIGEF e embargos (ferramentas/base_propria.py → Cloudflare R2),
+// Base própria do AgroSat: cópia diária de CAR, SIGEF, embargos, PRODES e DETER (ferramentas/base_propria.py → Cloudflare R2),
 // entregue pelo servidor-ponte em /base/<UF>/. Usada quando o site do órgão está fora do ar.
 const BASEP = {
   metas: new Map(), blocos: new Map(),
@@ -155,7 +155,7 @@ const BASEP = {
       for (const [p, g] of bl.f || []) {
         const ft = { type: 'Feature', properties: { ...p }, geometry: g }, bb = turf.bbox(ft);
         if (bb[2] < b[0] || bb[0] > b[2] || bb[3] < b[1] || bb[1] > b[3]) continue;
-        const id = p.cod_imovel || p.parcela_co || (p.num_tad ? `${p.num_tad}/${p.serie_tad || ''}/${p.seq_tad || ''}` : '') || JSON.stringify(bb);
+        const id = p.cod_imovel || p.parcela_co || p.uuid || (p.num_tad ? `${p.num_tad}/${p.serie_tad || ''}/${p.seq_tad || ''}` : '') || (JSON.stringify(bb) + (p.view_date || '') + (p.classname || ''));
         if (vistos.has(id)) continue; vistos.add(id);
         out.push(ft);
       }
@@ -361,7 +361,7 @@ async function rodarDiagnostico() {
     ['car', 'CAR e sobreposições', () => carNaArea(fb, uf)],
     ['sigef', 'SIGEF / INCRA', () => sigefNaArea(fb, uf)],
     ['emb', 'Embargos IBAMA', () => embargosNaArea(viz, uf)],
-    ['prodes', 'Desmatamento PRODES', () => prodesNaArea(fb)],
+    ['prodes', 'Desmatamento PRODES', () => prodesNaArea(fb, uf)],
     ['prot', 'Áreas protegidas e territórios', () => protegidasNaArea(viz)],
     ['fogo', `Focos de queimada (${CONF.diasFocos} dias)`, () => focosNaArea(viz, CONF.diasFocos)],
     ['credito', 'Crédito rural (Sicor / Banco Central)', () => creditoNaArea(fb)],

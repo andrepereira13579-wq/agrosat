@@ -145,8 +145,11 @@ const pubData = v => { const s = String(v || ''); return /^\d{8}$/.test(s) ? `${
 /* PRODES na área: incrementos anuais, resíduo e desmatamento acumulado, Amazônia Legal e Cerrado.
    Nunca lança erro: devolve a lista (só dados consultados agora) com ._prodes = situação de cada camada,
    origem, datas e, para camadas que falharam, a última consulta válida guardada no aparelho (separada). */
-async function prodesNaArea(b) {
+async function prodesNaArea(b, uf) {
   const agora = new Date().toISOString();
+  // Cópia diária da base própria do AgroSat (Cloudflare R2): usada só nas camadas que o INPE não respondeu agora
+  let basePromessa = null;
+  const daBase = () => basePromessa || (basePromessa = (typeof BASEP !== 'undefined' ? BASEP.naArea(uf || 'MA', 'prodes', b) : Promise.reject(new Error('sem base própria'))));
   const metas = {};
   const tarefas = [];
   for (const B of PRODES_BIOMAS) {
@@ -163,6 +166,16 @@ async function prodesNaArea(b) {
       Object.assign(info, { situacao: 'ao_vivo', origem: 'consulta ao vivo', features: r.features, total: r.total, truncado: r.truncado, tentativas: r.tentativas, publicado: pubs[pubs.length - 1] || null });
       TB_CACHE.salvar(chave, { salvo_em: agora, publicado: info.publicado, total: r.total, features: r.features.map(f => ({ type: 'Feature', geometry: f.geometry, properties: f.properties })) });
     } catch (e) {
+      if (tipo !== 'acumulado') {
+        try {
+          const bs = await daBase(), T = bs._baseT || {};
+          const fs = bs.filter(f => f.properties._tipo === tipo && f.properties._bioma === B.nome).map(f => ({ type: 'Feature', geometry: f.geometry, properties: { ...f.properties } }));
+          const pubs = fs.map(f => pubData(f.properties.pub_date)).filter(Boolean).sort();
+          Object.assign(info, { situacao: 'base', origem: 'base própria do AgroSat', erro_ao_vivo: e.message, features: fs, total: fs.length, truncado: false, tentativas: e.tentativas || [],
+            publicado: pubs[pubs.length - 1] || null, base_copiada: T.baixado || null });
+          return info;
+        } catch (e2) { console.warn('PRODES na base própria:', e2.message); }
+      }
       const c = await TB_CACHE.ler(chave);
       Object.assign(info, { situacao: 'falhou', origem: 'não consultado', erro: e.message, status: e.status, tentativas: e.tentativas || [], features: [],
         copia: c ? { salvo_em: c.salvo_em, publicado: c.publicado, features: c.features } : null });
@@ -172,7 +185,7 @@ async function prodesNaArea(b) {
   const meta = {};
   for (const B of PRODES_BIOMAS) meta[B.k] = await metas[B.k];
   const inc = camadas.filter(c => c.tipo === 'incremento');
-  const incOk = inc.filter(c => c.situacao === 'ao_vivo');
+  const incOk = inc.filter(c => c.situacao === 'ao_vivo' || c.situacao === 'base');
   const situacao = !incOk.length ? 'indisponivel' : camadas.some(c => c.situacao !== 'ao_vivo') ? 'parcial' : 'ok';
   const out = camadas.flatMap(c => c.features);
   out._prodes = {
@@ -228,12 +241,13 @@ function prodesAnalise(F, feats, info, carF) {
 // Texto da situação das camadas (origem, data de publicação, tentativas)
 function prodesSituacaoTexto(info) {
   if (!info) return '';
-  const ok = info.camadas.filter(c => c.situacao === 'ao_vivo'), falhas = info.camadas.filter(c => c.situacao !== 'ao_vivo');
+  const ok = info.camadas.filter(c => c.situacao === 'ao_vivo'), base = info.camadas.filter(c => c.situacao === 'base'), falhas = info.camadas.filter(c => c.situacao !== 'ao_vivo' && c.situacao !== 'base');
   const pubs = [...new Set(ok.map(c => c.publicado).filter(Boolean))].sort();
   const partes = [];
   if (ok.length) partes.push(`Consulta ao vivo ao TerraBrasilis (INPE) em ${dBR(info.consultado_em)}${pubs.length ? `; dados publicados pelo INPE em ${pubs.map(dBR).join(', ')}` : ''}.`);
   const metaTxt = PRODES_BIOMAS.map(B => info.meta[B.k] && info.meta[B.k].ultimoAno ? `${B.nome}: até ${info.meta[B.k].ultimoAno}` : null).filter(Boolean);
   if (metaTxt.length) partes.push(`Ano PRODES mais recente disponível — ${metaTxt.join('; ')}.`);
+  if (base.length) { const d = [...new Set(base.map(c => c.base_copiada).filter(Boolean))].map(x => dBR(x.slice(0, 10))); partes.push(`O INPE não respondeu agora; para ${base.map(c => `${PRODES_TIPOS[c.tipo].nome} (${c.bioma})`).join(', ')} usei a base própria do AgroSat${d.length ? `, cópia de ${d.join(', ')}` : ''}. O que o INPE publicou depois disso pode não aparecer.`); }
   if (falhas.length) partes.push(`Não consultado — indisponibilidade do serviço: ${falhas.map(c => `${PRODES_TIPOS[c.tipo].nome} (${c.bioma}; ${c.erro})`).join('; ')}.`);
   return partes.join(' ');
 }

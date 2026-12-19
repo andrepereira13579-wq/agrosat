@@ -105,7 +105,7 @@ function classeFundiaria(mf) {
     };
     const gov = Promise.all([
       rodar('car', () => carNaArea(fb, uf)), rodar('sigef', () => sigefNaArea(fb, uf)), rodar('emb', () => embargosNaArea(viz, uf)),
-      rodar('prodes', () => prodesNaArea(fb)), rodar('deter', () => deterNaArea(fb)), rodar('prot', () => protegidasNaArea(viz)),
+      rodar('prodes', () => prodesNaArea(fb, uf)), rodar('deter', () => deterNaArea(fb, uf)), rodar('prot', () => protegidasNaArea(viz)),
       rodar('fogo', () => focosNaArea(viz, CONF.diasFocos)), rodar('credito', () => creditoNaArea(fb)), rodar('bioma', () => biomaNoPonto(centro[0], centro[1])),
       rodar('solo', () => soloNoPonto(centro[0], centro[1])), rodar('clima', () => climatologia(centro[0], centro[1])),
       rodar('entorno', () => consultarEntorno(f, F)), rodar('gd', () => geracaoDistribuida(f, F, 50)), rodar('apt', () => aptidaoAgricola(F)),
@@ -158,6 +158,7 @@ function classeFundiaria(mf) {
       const graves = rows.filter(r => deterGrave(r.cls) && r.data >= '2019-07-31');
       const nivel = graves.length ? 'grave' : rows.length ? 'alerta' : 'ok';
       A.deter = { rows, nivel, resumo: rows.length ? `${rows.length} alerta(s) do DETER dentro do imóvel, somando ${ha(rows.reduce((s, r) => s + r.oh, 0))}${graves.length ? `; <b>${graves.length} de desmatamento/mineração a partir de 31/07/2019</b>` : ''}.` : 'Nenhum alerta do DETER dentro do imóvel.' };
+      if (R.deter._reserva) A.deter.resumo += ` <i>(${esc(R.deter._reserva)})</i>`;
     } else A.deter = { rows: [], nivel: 'erro', resumo: 'Não consegui consultar o DETER agora: ' + esc(D.E.deter || '') };
     // Áreas queimadas
     if (R.aq) {
