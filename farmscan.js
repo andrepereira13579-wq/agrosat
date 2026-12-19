@@ -196,10 +196,13 @@ function classeFundiaria(mf) {
     }
     // Pastagem: idade e vigor
     if (R.idade) A.idade = R.idade;
+    // MapBiomas fora do ar: idade de ABERTURA pelo PRODES (alternativa menos precisa, sempre identificada)
+    if (!(A.idade && A.idade.ha > 0) && R.prodes) { try { A.idadeAb = idadeAberturaDe(F, R.prodes); } catch (e) { console.warn('idade de abertura', e.message); } }
     if (R.cena && R.uso) { try { A.vigor = vigorPastagem(R.cena, R.uso); } catch (e) { console.warn('vigor', e); } }
     {
       const partes = []; let nivel = 'info';
       if (A.idade && A.idade.ha > 0) partes.push(`${ha(A.idade.ha)} de pastagem, idade mediana de ${A.idade.mediana} anos`);
+      else if (A.idadeAb) partes.push(`MapBiomas fora do ar; ${resumoAbertura(A.idadeAb).replace(/\.$/, '')}`);
       if (A.vigor) { const b = A.vigor.classes[0]; partes.push(`vigor ${A.vigor.classes.slice().sort((x, y) => y.pct - x.pct)[0].nome.toLowerCase()} predominante (NDVI ${fmt(A.vigor.media, 2)} em ${dBR(A.vigor.data)})`); if (b.pct >= 30) { nivel = 'alerta'; partes.push(`<b>${fmt(b.pct, 0)}% com vigor baixo</b>`); } }
       A.pasto = { nivel: partes.length ? nivel : 'erro', resumo: partes.length ? partes.join(' · ') + '.' : 'Não consegui analisar a pastagem agora.' };
     }
@@ -250,6 +253,7 @@ function classeFundiaria(mf) {
       M.aqCores = cores;
     }
     if (A.uso) M.uso = await mapa(f, { rasters: [{ url: MB.desenhar(A.uso.m), bounds: A.uso.m.g.bounds, alpha: .9 }] });
+    if (A.idadeAb && A.idadeAb.abertoHa > 0) M.idadeAb = await mapa(f, { camadas: A.idadeAb.classes.filter(c => c.feats.length).map(c => ({ feats: c.feats, cor: c.cor, fill: c.cor + '99', larg: 1 })) });
     if (A.idade && A.idade.ha > 0) M.idade = await mapa(f, { escurecer: .15, rasters: [{ url: desenharIdade(A.idade), bounds: A.idade.g.bounds, alpha: .9 }] });
     if (A.vigor) M.vigor = await mapa(f, { escurecer: .15, rasters: [{ url: desenharClasse(A.vigor.g, A.vigor.classe, VIGOR.map(v => v[3])), bounds: A.vigor.g.bounds, alpha: .9 }] });
     if (R.cena) {
@@ -424,14 +428,19 @@ function classeFundiaria(mf) {
     }
 
     // ---- Pastagem ----
-    if ((A.idade && A.idade.ha > 0) || A.vigor) {
+    if ((A.idade && A.idade.ha > 0) || A.vigor || A.idadeAb) {
       const I = A.idade, V = A.vigor;
       pg('Pastagem: idade e vigor', 'Tempo de formação das pastagens e condição atual da cobertura dentro das áreas de pasto.', `
         ${I && I.ha > 0 ? `<h3>Idade da pastagem</h3>${fig(M.idade, 'Anos seguidos como pastagem até ' + I.ano + ' (MapBiomas 30 m).')}
           ${kpis([[ha(I.ha), 'de pastagem'], [`${fmt(I.media, 1)} anos`, 'idade média'], [`${I.mediana} anos`, 'mediana'], [`${fmt(I.classes[0].pct, 0)}%`, 'formada há até 5 anos']])}
           ${barras(I.classes)}
           <p class="nota">Calculada pela sequência de anos em que o pixel aparece como pastagem no MapBiomas (${MB.COL.m30.anos[0]}–${I.ano}). "Desde 1985 ou antes" reúne áreas que já eram pasto no início da série. Pasto recém-formado pode indicar abertura ou reforma; pasto muito antigo sem reforma tende a degradar.</p>` : ''}
-        ${!(I && I.ha > 0) && D.E.idade ? `<p class="nota"><b>Idade da pastagem:</b> ${esc(D.E.idade)}.</p>` : ''}
+        ${!(I && I.ha > 0) && A.idadeAb ? `<h3>Idade de abertura da área (PRODES)</h3>
+          ${M.idadeAb ? fig(M.idadeAb, A.idadeAb.classes.filter(c => c.ha >= 0.05).map(c => c.curto).join(' · ') + ' (cores do mais antigo ao mais recente).') : ''}
+          ${kpis([[ha(A.idadeAb.abertoHa), 'abertos (registro no PRODES)'], [ha(A.idadeAb.semRegistroHa), 'sem registro no PRODES']])}
+          ${barras(A.idadeAb.classes.map(c => ({ nome: c.nome, cor: c.cor, pct: c.pct, ha: c.ha })))}
+          <p class="nota">Fonte: ${esc(A.idadeAb.origem)}${A.idadeAb.parcial ? ' (consulta parcial)' : ''}. ${NOTA_ABERTURA}</p>` : ''}
+        ${!(I && I.ha > 0) && D.E.idade ? `<p class="nota"><b>Idade da pastagem (MapBiomas):</b> ${esc(D.E.idade)}.</p>` : ''}
         ${V ? `<h3>Vigor da pastagem</h3>${fig(M.vigor, `NDVI do Sentinel-2 (${R.cena && R.cena.composto ? `imagem limpa até ${dBR(V.data)}` : dBR(V.data)}) sobre as áreas de pastagem do mapa de uso do solo.`)}
           ${barras(V.classes)}
           <p>NDVI médio da pastagem: <b>${fmt(V.media, 2)}</b> (baixo < 0,35 · médio 0,35–0,55 · alto ≥ 0,55).</p>
