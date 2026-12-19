@@ -147,6 +147,10 @@ function classeFundiaria(mf) {
       };
       A.carOutros = rows.filter(r => r !== pr && r.oh > 0.5).map(r => r.ft);
     }
+    // Aviso preventivo de crédito rural (regra do CMN sobre o PRODES)
+    try { A.aviso = avisoCreditoRural(A.prodes && A.prodes.prodes, A.carDados ? A.carDados.mf : NaN); }
+    catch (e) { A.aviso = { nivel: 'erro', resumo: 'Erro ao montar o aviso: ' + esc(e.message), detalhes: '' }; }
+    S.diag.itens.aviso = { titulo: 'Aviso de crédito rural', ...A.aviso };
     // DETER
     if (R.deter) {
       const rows = R.deter.map(ft => { const p = ft.properties; return { ft, cls: pick(p, 'classname', 'class_name', 'classe'), data: dataISO(pick(p, 'view_date', 'date', 'data')), sat: [pick(p, 'satellite', 'satelite'), pick(p, 'sensor')].filter(Boolean).join(' / '), fonte: p._fonte, oh: interHa(F, ft) }; })
@@ -316,7 +320,7 @@ function classeFundiaria(mf) {
 
     // ---- Sumário ----
     const S_ = [
-      ['CAR (SICAR)', A.car], ['SIGEF / INCRA', A.sigef], ['Embargos IBAMA', A.emb], ['Desmatamento PRODES', A.prodes], ['Alertas DETER', A.deter],
+      ['CAR (SICAR)', A.car], ['SIGEF / INCRA', A.sigef], ['Embargos IBAMA', A.emb], ['Desmatamento PRODES', A.prodes], ['Aviso de crédito rural (PRODES após 2019)', A.aviso], ['Alertas DETER', A.deter],
       ['Áreas queimadas (5 anos)', A.aq], [`Focos de queimada (${CONF.diasFocos} dias)`, A.fogo], ['Áreas protegidas e territórios', A.prot], ['Crédito rural (Sicor)', A.credito], ['Reserva Legal', A.rl],
       ['Mineração', R.entorno && R.entorno.R.min ? (() => { const MI = mineracaoNoImovel(R.entorno.R.min.itens, F); return MI.sobre.length ? { nivel: MI.sobre.some(x => x.nivel === 'grave') ? 'grave' : 'alerta', resumo: `${MI.sobre.length} processo(s) da ANM sobre ${fmt(MI.haUniao, 1)} ha (${fmt(MI.pct, 0)}%): ${MI.sobre.slice(0, 3).map(x => `${esc(x.subs)} (${esc(x.fase.toLowerCase())})`).join(', ')}` } : { nivel: 'ok', resumo: `Nenhum processo sobre o imóvel${MI.perto.length ? ` · ${MI.perto.length} até 10 km` : ''}` }; })() : { nivel: 'erro', resumo: esc((R.entorno && R.entorno.E.min) || D.E.entorno || '') }],
       ['Entorno e infraestrutura', R.entorno ? (() => { const L = linhasEntorno(R.entorno), al = L.filter(l => l.nivel === 'alerta' || l.nivel === 'grave'); const er = L.filter(l => l.nivel === 'erro'); if (er.length >= L.length - 1) return { nivel: 'erro', resumo: 'As bases de entorno não responderam agora' }; return { nivel: al.length ? 'alerta' : er.length ? 'info' : 'ok', resumo: (al.length ? al.map(l => `${l.nome}: ${semTag(l.texto)}`).join(' · ') : 'Nada sobre o imóvel nas bases consultadas (mineração, floresta pública, sítio arqueológico); fora da faixa de fronteira') + (er.length ? ` · ${er.length} base(s) não consultada(s): ${er.map(l => l.nome.split(' (')[0]).join(', ')}` : '') }; })() : { nivel: 'erro', resumo: esc(D.E.entorno || '') }],
@@ -355,6 +359,7 @@ function classeFundiaria(mf) {
     pg('Desmatamento: PRODES e DETER (INPE)', 'Supressão anual de vegetação nativa (PRODES) e alertas quase diários (DETER) que tocam o imóvel.', `
       <div class="duas">${fig(M.prodes, 'Laranja: PRODES.')}${fig(M.deter, 'Vermelho: alertas DETER.')}</div>
       <h3>PRODES</h3><p>${selo(A.prodes.nivel)} ${A.prodes.resumo}</p>${A.prodes.detalhes || ''}
+      <h3>Aviso preventivo de crédito rural</h3><p>${selo(A.aviso.nivel)} ${A.aviso.resumo}</p>${A.aviso.detalhes || ''}
       <h3>DETER</h3><p>${selo(A.deter.nivel)} ${A.deter.resumo}</p>
       ${A.deter.rows && A.deter.rows.length ? tab(['Data', 'Classe', 'Na fazenda', 'Satélite', 'Bioma'], A.deter.rows.slice(0, 40).map(r => [r.data ? dBR(r.data) : '—', esc(deterNome(r.cls)), ha(r.oh), esc(r.sat || '—'), esc(r.fonte || '')])) : ''}
       <p class="nota">Desmatamento depois de 22/07/2008 sem autorização pode gerar passivo ambiental. As regras de crédito rural usam as detecções a partir de 31/07/2019 como referência; confirme com o banco. O DETER é um sistema de alerta (não mede área exata) e não enxerga através de nuvens.</p>`);

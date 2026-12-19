@@ -373,6 +373,7 @@ async function rodarDiagnostico() {
   await Promise.all(secoes.map(async ([k, t, fn]) => {
     try {
       const res = await fn();
+      S.diag.raw = S.diag.raw || {}; S.diag.raw[k] = res;
       const out = RENDER[k](res, F, f);
       S.diag.itens[k] = { titulo: t, ...out };
     } catch (e) {
@@ -381,6 +382,14 @@ async function rodarDiagnostico() {
     }
     pintarCard(k);
   }));
+  // aviso preventivo de crédito rural: PRODES depois de 31/07/2019 x porte do imóvel (regra do CMN)
+  try {
+    const it = S.diag.itens.prodes, an = it && it.prodes;
+    S.diag.itens.aviso = { titulo: 'Aviso de crédito rural (PRODES após 31/07/2019)', ...avisoCreditoRural(an, mfDoCar(S.diag.raw && S.diag.raw.car, F, f)) };
+    const ref = $('d-prodes');
+    if (ref && !$('d-aviso')) ref.insertAdjacentHTML('afterend', `<div class="dcard" id="d-aviso"><div class="dh"><span class="dot wait"></span><b>${S.diag.itens.aviso.titulo}</b></div><div class="db hint"></div></div>`);
+    pintarCard('aviso');
+  } catch (e) { console.warn('aviso crédito', e); }
   $('btnDiag').disabled = false;
 }
 function pintarCard(k) {
@@ -673,8 +682,14 @@ ${serieImg ? `<h2>Histórico de NDVI</h2><img src="${serieImg}"><p class="sub">$
 
 // ---------- Abrir documentos (relatório, memorial) ----------
 // A janela precisa abrir no instante do toque; senão o navegador do celular bloqueia como pop-up.
+// Celular e tablet: NÃO abre aba nova. No iPhone a aba do app fica em segundo plano enquanto o relatório é montado,
+// o sistema congela ou descarta a aba (ela recarrega e o relatório se perde). Lá o documento abre dentro do próprio app.
+function telaDeToque() {
+  try { return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)) || matchMedia('(pointer: coarse)').matches; } catch (e) { return false; }
+}
 function abrirJanela(titulo) {
   let w = null;
+  if (telaDeToque()) return null;
   try { w = window.open('', '_blank'); } catch (e) { w = null; }
   if (w) { try { w.document.write(`<!DOCTYPE html><meta name="viewport" content="width=device-width"><title>${titulo}</title><p style="font:16px system-ui;padding:24px">Gerando ${titulo.toLowerCase()}…</p>`); } catch (e) { } }
   return w;
