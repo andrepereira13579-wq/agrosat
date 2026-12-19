@@ -1,4 +1,4 @@
-# Base própria do AgroSat: cópia semanal de CAR, SIGEF e embargos do IBAMA (por estado), para o
+# Base própria do AgroSat: cópia diária de CAR, SIGEF, embargos do IBAMA, PRODES e DETER (por estado), para o
 # relatório continuar funcionando quando os sites do governo caem. Gera os blocos com
 # ferramentas/base_propria.py e envia para o Cloudflare R2 (bucket agrosat-base); o servidor-ponte
 # entrega ao app em https://agrosat-ponte.../base/<UF>/...
@@ -6,21 +6,21 @@
 # Segredos necessários (Settings > Secrets and variables > Actions):
 #   CLOUDFLARE_ACCOUNT_ID   (o mesmo do servidor-ponte)
 #   R2_ACCESS_KEY_ID e R2_SECRET_ACCESS_KEY   (chave de API do R2, permissão de leitura e escrita no bucket)
-name: Base própria (CAR, SIGEF, embargos)
+name: Base própria (CAR, SIGEF, embargos, PRODES, DETER)
 
 on:
   schedule:
-    - cron: '23 6 * * 0'          # todo domingo, 03:23 em Brasília
+    - cron: '23 6 * * *'          # todo dia, 03:23 em Brasília
   workflow_dispatch:
     inputs:
       ufs:
         description: 'Estados (ex.: MA ou MA,PI)'
         default: 'MA'
       temas:
-        description: 'Temas (car, sigef, emb)'
-        default: 'car,sigef,emb'
+        description: 'Temas (car, sigef, emb, prodes, deter)'
+        default: 'car,sigef,emb,prodes,deter'
   push:
-    branches: [feature/agrosat-comercial]
+    branches: [main, feature/agrosat-comercial]
     paths:
       - 'ferramentas/base_propria.py'
       - '.github/workflows/base-propria.yml'
@@ -36,7 +36,7 @@ jobs:
     env:
       TEM_R2: ${{ secrets.R2_ACCESS_KEY_ID != '' && secrets.R2_SECRET_ACCESS_KEY != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
       BASE_UFS: ${{ github.event.inputs.ufs || 'MA' }}
-      BASE_TEMAS: ${{ github.event.inputs.temas || 'car,sigef,emb' }}
+      BASE_TEMAS: ${{ github.event.inputs.temas || 'car,sigef,emb,prodes,deter' }}
     steps:
       - name: Sem as chaves do R2
         if: env.TEM_R2 != 'true'

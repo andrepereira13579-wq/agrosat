@@ -2,7 +2,7 @@
 """AgroSat — base própria (espelho) de CAR, SIGEF e embargos do IBAMA.
 
 Os sites do governo caem com frequência (o SICAR passou dias com erro 520). Para o
-relatório continuar funcionando, este script (rodado pelo GitHub Actions toda semana)
+relatório continuar funcionando, este script (rodado pelo GitHub Actions todo dia)
 baixa as três bases de um estado e grava uma cópia em blocos de 0,25°, no mesmo
 formato que o app já usa para o crédito rural (data/sicor). O GitHub Actions envia
 os blocos para o Cloudflare R2 e o servidor-ponte os entrega ao app em /base/...
@@ -10,6 +10,8 @@ os blocos para o Cloudflare R2 e o servidor-ponte os entrega ao app em /base/...
   CAR    → cópia nacional do CAR publicada pelo IBAMA (PAMGIA), só imóveis ativos
   SIGEF  → base nacional do SIGEF (Infra S.A.)
   emb    → embargos do IBAMA (PAMGIA)
+  prodes → PRODES/INPE (TerraBrasilis): incrementos anuais e resíduo desde 2008, Amazônia Legal e Cerrado
+  deter  → alertas DETER/INPE (TerraBrasilis), Amazônia e Cerrado
 
 Saída (pasta BASE_SAIDA, padrão ./saida_base):
   <UF>/meta.json                    data de geração, carga e blocos de cada tema
@@ -45,6 +47,15 @@ CAR_CAMADA = {'TO': 0, 'SP': 1, 'SE': 2, 'SC': 3, 'RS': 4, 'RR': 5, 'RO': 6, 'RN
               'AP': 23, 'AM': 24, 'AL': 25, 'AC': 26}
 ARC_SIGEF = 'https://geo.infrasa.gov.br/server/rest/services/Hosted/Sigef_Brasil/FeatureServer/0'
 ARC_EMBARGO = 'https://pamgia.ibama.gov.br/server/rest/services/01_Publicacoes_Bases/adm_embargos_ibama_a/MapServer/0'
+TB_GEO = 'https://terrabrasilis.dpi.inpe.br/geoserver'
+# (espaço de trabalho, camada, bioma, tipo) — mesmas camadas que o app consulta ao vivo (terrabrasilis.js)
+TB_CAMADAS = {
+    'prodes': [('prodes-legal-amz', 'yearly_deforestation', 'Amazônia Legal', 'incremento'),
+               ('prodes-legal-amz', 'residual', 'Amazônia Legal', 'residuo'),
+               ('prodes-cerrado-nb', 'yearly_deforestation', 'Cerrado', 'incremento'),
+               ('prodes-cerrado-nb', 'residual', 'Cerrado', 'residuo')],
+    'deter': [('deter-amz', 'deter_amz', 'Amazônia', None), ('deter-cerrado-nb', 'deter_cerrado', 'Cerrado', None)],
+}
 
 
 def data_iso(ms):
@@ -79,12 +90,24 @@ def emb_props(a):
     return p
 
 
+def tb_props(tk, bioma, tipo, a):
+    if tk == 'prodes':
+        p = {k: a.get(k) for k in ('uuid', 'year', 'image_date', 'class_name', 'main_class', 'pub_date', 'state')}
+        p.update({'_tipo': tipo, '_bioma': bioma, '_fonte': bioma})
+        return p
+    p = {k: a.get(k) for k in ('classname', 'view_date', 'sensor', 'satellite', 'areauckm', 'areamunkm', 'municipality', 'uf', 'publish_month', 'path_row')}
+    p['_fonte'] = bioma
+    return p
+
+
 TEMAS = {
     'car': {'nome': 'CAR (cópia do IBAMA)', 'url': lambda uf: f'{ARC_CAR}/{CAR_CAMADA[uf]}', 'espacial': False,
             'campos': 'cod_imovel,ind_status_imovel,ind_tipo_imovel,num_area_imovel,num_modulo_fiscal,nom_municipio,'
                       'idt_municipio,cod_uf,dat_criacao,dat_atualizacao,flg_ativo,dt_carga', 'props': car_props},
     'sigef': {'nome': 'SIGEF (Infra S.A.)', 'url': lambda uf: ARC_SIGEF, 'espacial': True, 'campos': '*', 'props': sigef_props},
     'emb': {'nome': 'Embargos IBAMA (PAMGIA)', 'url': lambda uf: ARC_EMBARGO, 'espacial': True, 'campos': '*', 'props': emb_props},
+    'prodes': {'nome': 'PRODES/INPE (incremento e resíduo desde 2008)', 'wfs': True},
+    'deter': {'nome': 'DETER/INPE (alertas)', 'wfs': True},
 }
 
 
@@ -176,6 +199,77 @@ def baixar_tema(uf, tk):
     return feats, len(ids), data_iso(carga)
 
 
+def eixo_certo(g, bb):
+    """Alguns WFS devolvem (lat, lon). Confere o 1º ponto contra o retângulo do estado e inverte se preciso."""
+    def primeiro(c):
+        while isinstance(c[0], list):
+            c = c[0]
+        return c
+    x, y = primeiro(g['coordinates'])[:2]
+    w, s_, e, n = bb
+    if w <= x <= e and s_ <= y <= n:
+        return g
+    def inv(c):
+        return [inv(v) for v in c] if isinstance(c[0], list) else [c[1], c[0]]
+    return {'type': g['type'], 'coordinates': inv(g['coordinates'])}
+
+
+def arredonda(c):
+    return [arredonda(v) for v in c] if isinstance(c[0], list) else [round(c[0], 6), round(c[1], 6)]
+
+
+def baixar_tb(uf, tk, pagina=2000):
+    """PRODES/DETER do TerraBrasilis (WFS), paginado. O GeoServer do INPE dá 502 em ~50% das chamadas: baixar_json
+    repete com espera e, se preciso, passa pelo servidor-ponte."""
+    bb = UF_BBOX[uf]
+    feats, total_serv = [], 0
+    for ws, camada, bioma, tipo in TB_CAMADAS[tk]:
+        vistos, n_cam = set(), 0
+
+        def guardar(fs):
+            nonlocal n_cam
+            for f in fs:
+                g = f.get('geometry')
+                if not g or not g.get('coordinates'):
+                    continue
+                a = f.get('properties') or {}
+                k = a.get('uuid') or f.get('id') or json.dumps(g['coordinates'])[:200]
+                if k in vistos:
+                    continue
+                vistos.add(k)
+                g = eixo_certo(g, bb)
+                feats.append({'p': tb_props(tk, bioma, tipo, a), 'g': {'type': g['type'], 'coordinates': arredonda(g['coordinates'])}})
+                n_cam += 1
+
+        base = (f'{TB_GEO}/{ws}/ows?service=WFS&version=1.0.0&request=GetFeature&typeName={ws}:{camada}'
+                f'&outputFormat=application/json&srsName=EPSG:4326')
+        if tk == 'prodes':
+            # paginado em ordem de uuid (o mesmo jeito que o app consulta), só de 2008 em diante
+            filtro = urllib.parse.quote(f'year>=2008 AND BBOX(geom,{bb[0]},{bb[1]},{bb[2]},{bb[3]})')
+            i = 0
+            while True:
+                fs = baixar_json(f'{base}&maxFeatures={pagina}&startIndex={i}&sortBy=uuid&CQL_FILTER={filtro}', tentativas=8).get('features') or []
+                guardar(fs)
+                i += len(fs)
+                if len(fs) < pagina:
+                    break
+        else:
+            # DETER: quadros de 1° com limite alto (sem depender de campo de ordenação)
+            x = math.floor(bb[0])
+            while x < bb[2]:
+                y = math.floor(bb[1])
+                while y < bb[3]:
+                    fs = baixar_json(f'{base}&maxFeatures=20000&bbox={x},{y},{x + 1},{y + 1}', tentativas=8).get('features') or []
+                    if len(fs) >= 20000:
+                        raise RuntimeError(f'quadro {x},{y} com 20 mil alertas ou mais; diminuir o quadro')
+                    guardar(fs)
+                    y += 1
+                x += 1
+        total_serv += n_cam
+        print(f'[{uf} {tk}] {ws}:{camada}: {n_cam} feições', flush=True)
+    return feats, total_serv, None
+
+
 def bbox_geom(g):
     xs, ys = [], []
     for poly in ([g['coordinates']] if g['type'] == 'Polygon' else g['coordinates']):
@@ -225,7 +319,7 @@ def meta_anterior(uf):
 
 def main():
     ufs = [u.strip().upper() for u in os.environ.get('BASE_UFS', 'MA').split(',') if u.strip()]
-    temas = [t.strip() for t in os.environ.get('BASE_TEMAS', 'car,sigef,emb').split(',') if t.strip()]
+    temas = [t.strip() for t in os.environ.get('BASE_TEMAS', 'car,sigef,emb,prodes,deter').split(',') if t.strip()]
     falhas = 0
     for uf in ufs:
         ant = meta_anterior(uf)
@@ -234,7 +328,7 @@ def main():
         atualizados = []
         for tk in temas:
             try:
-                feats, total, carga = baixar_tema(uf, tk)
+                feats, total, carga = baixar_tb(uf, tk) if TEMAS[tk].get('wfs') else baixar_tema(uf, tk)
                 n_ant = ((ant.get('temas') or {}).get(tk) or {}).get('n') or 0
                 if not feats or (n_ant and len(feats) < QUEDA_MAX * n_ant):
                     raise RuntimeError(f'vieram só {len(feats)} feições (semana anterior: {n_ant}); mantive a base anterior')

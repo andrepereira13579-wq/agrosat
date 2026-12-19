@@ -49,7 +49,7 @@ function percentualRL(legal, bioma, nativaDom) {
 }
 
 // ---------- DETER (alertas do INPE, Amazônia e Cerrado) ----------
-async function deterNaArea(b) {
+async function deterNaArea(b, uf) {
   const out = []; let erro = null, ok = 0;
   for (const [ws, camada, nome] of [['deter-amz', 'deter_amz', 'Amazônia'], ['deter-cerrado-nb', 'deter_cerrado', 'Cerrado']]) {
     try {
@@ -57,7 +57,11 @@ async function deterNaArea(b) {
       fc.features.forEach(f => f.properties._fonte = nome); out.push(...fc.features); ok++;
     } catch (e) { erro = e; }
   }
-  if (!ok) throw erro || new Error('DETER não respondeu');
+  if (!ok) {
+    // INPE fora do ar: cópia diária da base própria do AgroSat, com aviso de quando é
+    try { const fs = await BASEP.naArea(uf || 'MA', 'deter', b); return BASEP.aviso(fs, 'O DETER (INPE) está'); }
+    catch (e2) { console.warn('DETER na base própria:', e2.message); throw erro || new Error('DETER não respondeu'); }
+  }
   const vistos = new Set();   // o mesmo alerta pode vir nas duas camadas
   return out.filter(f => { const k = JSON.stringify(f.geometry.coordinates).slice(0, 200) + (f.properties.view_date || ''); if (vistos.has(k)) return false; vistos.add(k); return true; });
 }
