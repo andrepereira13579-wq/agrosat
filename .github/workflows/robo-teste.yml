@@ -1,0 +1,67 @@
+# Robô de teste: todo dia abre o AgroSat publicado como um usuário de celular, usa as funções principais
+# com dados reais e avisa (abrindo uma "issue" no GitHub, que chega por e-mail) quando algo quebra.
+name: Robô de teste do AgroSat
+
+on:
+  schedule:
+    - cron: '47 10 * * *'        # todo dia às 07:47 em Fortaleza
+  push:
+    branches: [main]
+    paths:
+      - 'ferramentas/robo/**'
+      - '.github/workflows/robo-teste.yml'
+  workflow_dispatch:
+    inputs:
+      url:
+        description: 'Endereço a testar'
+        default: 'https://andrepereira13579-wq.github.io/agrosat/'
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: robo-teste
+  cancel-in-progress: true
+
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Instalar navegador
+        run: |
+          npm init -y >/dev/null
+          npm install --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: Usar o app como um usuário
+        id: teste
+        continue-on-error: true
+        run: |
+          cp ferramentas/robo/teste.mjs ./robo-teste.mjs
+          node robo-teste.mjs "${{ github.event.inputs.url || 'https://andrepereira13579-wq.github.io/agrosat/' }}"
+      - name: Guardar prints e resultado
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: robo-saida
+          path: robo-saida/
+          retention-days: 14
+      - name: Avisar se algo quebrou
+        if: steps.teste.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          titulo="Robô de teste: algo falhou no AgroSat"
+          corpo="$(cat robo-saida/resumo.md 2>/dev/null || echo 'O robô parou antes de gerar o resumo.')
+
+          Execução: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          n=$(gh issue list --state open --search "$titulo in:title" --json number -q '.[0].number')
+          if [ -n "$n" ]; then gh issue comment "$n" --body "$corpo"; else gh issue create --title "$titulo" --body "$corpo"; fi
+      - name: Resultado
+        if: steps.teste.outcome == 'failure'
+        run: exit 1
