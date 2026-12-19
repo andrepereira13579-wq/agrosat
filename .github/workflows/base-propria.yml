@@ -1,11 +1,10 @@
 # Base própria do AgroSat: cópia diária de CAR, SIGEF, embargos do IBAMA, PRODES e DETER (por estado), para o
-# relatório continuar funcionando quando os sites do governo caem. Gera os blocos com
-# ferramentas/base_propria.py e envia para o Cloudflare R2 (bucket agrosat-base); o servidor-ponte
-# entrega ao app em https://agrosat-ponte.../base/<UF>/...
+# relatório continuar funcionando quando os sites do governo caem. Gera os blocos com ferramentas/base_propria.py.
 #
-# Segredos necessários (Settings > Secrets and variables > Actions):
-#   CLOUDFLARE_ACCOUNT_ID   (o mesmo do servidor-ponte)
-#   R2_ACCESS_KEY_ID e R2_SECRET_ACCESS_KEY   (chave de API do R2, permissão de leitura e escrita no bucket)
+# Onde fica a cópia (não precisa de nenhuma chave): no ramo "base-propria" deste repositório, reescrito a cada
+# carga (sem histórico acumulado). O app lê em https://raw.githubusercontent.com/<repo>/base-propria/<UF>/...
+# Se um tema falhar ou vier incompleto, o que já estava publicado continua valendo.
+# Opcional: com os segredos R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY e CLOUDFLARE_ACCOUNT_ID, também envia ao Cloudflare R2.
 name: Base própria (CAR, SIGEF, embargos, PRODES, DETER)
 
 on:
@@ -20,10 +19,13 @@ on:
         description: 'Temas (car, sigef, emb, prodes, deter)'
         default: 'car,sigef,emb,prodes,deter'
   push:
-    branches: [main, feature/agrosat-comercial]
+    branches: [main]
     paths:
       - 'ferramentas/base_propria.py'
       - '.github/workflows/base-propria.yml'
+
+permissions:
+  contents: write
 
 concurrency:
   group: base-propria
@@ -32,28 +34,47 @@ concurrency:
 jobs:
   gerar:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 330
     env:
       TEM_R2: ${{ secrets.R2_ACCESS_KEY_ID != '' && secrets.R2_SECRET_ACCESS_KEY != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
       BASE_UFS: ${{ github.event.inputs.ufs || 'MA' }}
       BASE_TEMAS: ${{ github.event.inputs.temas || 'car,sigef,emb,prodes,deter' }}
     steps:
-      - name: Sem as chaves do R2
-        if: env.TEM_R2 != 'true'
-        run: |
-          echo "::warning::Faltam os segredos R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY ou CLOUDFLARE_ACCOUNT_ID (Settings > Secrets and variables > Actions). Nada foi baixado."
       - uses: actions/checkout@v4
-        if: env.TEM_R2 == 'true'
       - uses: actions/setup-python@v5
-        if: env.TEM_R2 == 'true'
         with:
           python-version: '3.12'
+      - name: Pegar a cópia publicada (para comparar e manter o que falhar hoje)
+        run: |
+          git clone --depth 1 --branch base-propria "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" pub 2>/dev/null || { mkdir -p pub; echo "(primeira carga)"; }
       - name: Baixar das bases do governo e montar os blocos
-        if: env.TEM_R2 == 'true'
         env:
           BASE_SAIDA: saida_base
+          BASE_ANTERIOR: file://${{ github.workspace }}/pub/{UF}/meta.json
         run: python3 ferramentas/base_propria.py
-      - name: Enviar para o Cloudflare R2
+      - name: Publicar no ramo base-propria
+        run: |
+          set -e
+          for UF in $(echo "$BASE_UFS" | tr ',' ' '); do
+            [ -f "saida_base/$UF/meta.json" ] || continue
+            mkdir -p "pub/$UF"
+            for T in $(cat "saida_base/$UF/atualizados.txt" 2>/dev/null); do
+              rm -rf "pub/$UF/$T"; cp -r "saida_base/$UF/$T" "pub/$UF/$T"
+            done
+            cp "saida_base/$UF/meta.json" "pub/$UF/meta.json"
+            echo "### $UF" >> "$GITHUB_STEP_SUMMARY"
+            python3 -c "import json,sys;m=json.load(open(sys.argv[1]));[print(f'- {k}: {v.get(\"n\")} feições, {len(v.get(\"blocos\",[]))} blocos, baixado {v.get(\"baixado\")}' + (f' — ÚLTIMA FALHA: {v[\"ultima_falha\"]}' if v.get('ultima_falha') else '')) for k,v in m['temas'].items()]" "saida_base/$UF/meta.json" >> "$GITHUB_STEP_SUMMARY"
+          done
+          cd pub
+          rm -rf .git
+          printf '# Base própria do AgroSat\n\nCópia diária de dados públicos (CAR, SIGEF, embargos IBAMA, PRODES, DETER) usada pelo app quando os sites do governo estão fora do ar. Gerada por ferramentas/base_propria.py no ramo main.\n' > README.md
+          git init -q -b base-propria
+          git config user.name "agrosat-robo"; git config user.email "agrosat-robo@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Base própria $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" base-propria
+          du -sh . | sed 's/^/Tamanho publicado: /' >> "$GITHUB_STEP_SUMMARY"
+      - name: Enviar também para o Cloudflare R2 (opcional)
         if: env.TEM_R2 == 'true'
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -63,16 +84,6 @@ jobs:
         run: |
           set -e
           for UF in $(echo "$BASE_UFS" | tr ',' ' '); do
-            [ -f "saida_base/$UF/meta.json" ] || continue
-            # só substitui os temas que vieram completos; os outros continuam como estavam no R2
-            for T in $(cat "saida_base/$UF/atualizados.txt" 2>/dev/null); do
-              echo "Enviando $UF/$T…"
-              aws s3 sync "saida_base/$UF/$T" "s3://agrosat-base/$UF/$T" --delete --endpoint-url "$R2" \
-                --content-type 'application/json; charset=utf-8' --only-show-errors
-            done
-            # o meta.json vai por último: o app só passa a usar os blocos novos depois que eles já estão lá
-            aws s3 cp "saida_base/$UF/meta.json" "s3://agrosat-base/$UF/meta.json" --endpoint-url "$R2" \
-              --content-type 'application/json; charset=utf-8' --only-show-errors
-            echo "### $UF" >> "$GITHUB_STEP_SUMMARY"
-            python3 -c "import json,sys;m=json.load(open(sys.argv[1]));[print(f'- {k}: {v.get(\"n\")} feições, {len(v.get(\"blocos\",[]))} blocos, baixado {v.get(\"baixado\")}' + (f', carga {v[\"carga\"]}' if v.get('carga') else '') + (f' — ÚLTIMA FALHA: {v[\"ultima_falha\"]}' if v.get('ultima_falha') else '')) for k,v in m['temas'].items()]" "saida_base/$UF/meta.json" >> "$GITHUB_STEP_SUMMARY"
+            [ -f "pub/$UF/meta.json" ] || continue
+            aws s3 sync "pub/$UF" "s3://agrosat-base/$UF" --delete --endpoint-url "$R2" --content-type 'application/json; charset=utf-8' --only-show-errors
           done

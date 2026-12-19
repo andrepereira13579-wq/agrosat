@@ -119,12 +119,20 @@ async function carPorCodigo(cod) {
 // entregue pelo servidor-ponte em /base/<UF>/. Usada quando o site do órgão está fora do ar.
 const BASEP = {
   metas: new Map(), blocos: new Map(),
+  // 1º: ramo "base-propria" do repositório (atualizado todo dia pelo GitHub Actions); 2º: servidor-ponte (Cloudflare R2)
+  RAW: 'https://raw.githubusercontent.com/andrepereira13579-wq/agrosat/base-propria/',
   url: p => `${CONF.proxy}/base/${p}`,
+  async pegar(p) {
+    let r = null;
+    try { r = await fetch(this.RAW + p); if (r.ok) return r; } catch (e) { r = null; }
+    if (CONF.proxy) { try { const r2 = await fetch(this.url(p)); if (r2.ok || !r) return r2; } catch (e) { } }
+    if (r) return r;
+    throw new Error('base própria inacessível');
+  },
   async meta(uf) {
-    if (!CONF.proxy) throw new Error('sem servidor-ponte configurado');
     uf = String(uf || '').toUpperCase();
     if (!this.metas.has(uf)) this.metas.set(uf, (async () => {
-      const r = await fetch(this.url(`${uf}/meta.json`));
+      const r = await this.pegar(`${uf}/meta.json`);
       if (r.status === 404 || r.status === 503) throw new Error(`a base própria ainda não cobre ${uf || 'este estado'}`);
       if (!r.ok) throw new Error(`a base própria respondeu ${r.status}`);
       return r.json();
@@ -139,7 +147,7 @@ const BASEP = {
   },
   bloco(uf, tk, k, v) {
     const id = `${uf}/${tk}/${k}`;
-    if (!this.blocos.has(id)) this.blocos.set(id, fetch(this.url(`${uf}/${tk}/t/${k}.json?v=${encodeURIComponent(v)}`))
+    if (!this.blocos.has(id)) this.blocos.set(id, this.pegar(`${uf}/${tk}/t/${k}.json?v=${encodeURIComponent(v)}`)
       .then(r => { if (!r.ok) throw new Error(`bloco da base própria respondeu ${r.status}`); return r.json(); })
       .catch(e => { this.blocos.delete(id); throw e; }));
     return this.blocos.get(id);
@@ -175,7 +183,7 @@ const BASEP = {
 async function carNaBasePorCodigo(cod, uf) {
   const mun = (cod.match(/^[A-Z]{2}-(\d{7})-/) || [])[1]; if (!mun) return null;
   const m = await BASEP.meta(uf), T = BASEP.tema(m, 'car');
-  const r = await fetch(BASEP.url(`${uf}/car/mun/${mun}.json?v=${encodeURIComponent(T.baixado)}`));
+  const r = await BASEP.pegar(`${uf}/car/mun/${mun}.json?v=${encodeURIComponent(T.baixado)}`);
   if (!r.ok) return null;
   const ks = (await r.json())[cod]; if (!ks || !ks.length) return null;
   for (const bl of await Promise.all(ks.map(k => BASEP.bloco(uf, 'car', k, T.baixado))))
