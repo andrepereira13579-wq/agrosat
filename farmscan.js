@@ -2,6 +2,12 @@
    roda todas as consultas de uma vez e monta um documento por temas, com sumário de conformidade,
    mapa de cada tema sobre imagem de satélite, tabelas, gráficos e metodologia. */
 'use strict';
+
+// Classe do imóvel pelo número de módulos fiscais (Lei 8.629/1993, art. 4º). Informativo: vale o que constar no CAR/INCRA.
+function classeFundiaria(mf) {
+  if (!Number.isFinite(mf) || mf <= 0) return '';
+  return mf <= 4 ? 'pequena propriedade' : mf <= 15 ? 'média propriedade' : 'grande propriedade';
+}
 (function () {
   const TILE = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
   const merc = (lon, lat, z) => { const n = 256 * 2 ** z, r = lat * Math.PI / 180; return [(lon + 180) / 360 * n, (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n]; };
@@ -83,7 +89,7 @@
   const ETAPAS = [
     ['car', 'CAR (SICAR)'], ['sigef', 'SIGEF / INCRA'], ['emb', 'Embargos IBAMA'], ['prodes', 'PRODES (INPE)'], ['deter', 'Alertas DETER (INPE)'],
     ['prot', 'Áreas protegidas e territórios'], ['fogo', 'Focos de queimada'], ['credito', 'Crédito rural (Sicor)'], ['aq', 'Áreas queimadas (5 anos)'], ['bioma', 'Bioma'],
-    ['uso', 'Uso e cobertura do solo'], ['u08', 'Vegetação nativa em 2008'], ['idade', 'Idade da pastagem'], ['cena', 'Imagem de satélite recente'], ['cbers', 'Imagem de 2 m (CBERS-4A)'], ['cob', 'Condição da cobertura (12 meses)'],
+    ['uso', 'Uso e cobertura do solo'], ['u08', 'Vegetação nativa em 2008'], ['idade', 'Idade da pastagem'], ['cena', 'Imagem de satélite recente'], ['cbers', 'Imagem de alta resolução'], ['cob', 'Condição da cobertura (12 meses)'],
     ['relevo', 'Relevo'], ['solo', 'Solo'], ['apt', 'Aptidão agrícola (Embrapa)'], ['clima', 'Climatologia'], ['entorno', 'Entorno, água e infraestrutura'], ['gd', 'Geração distribuída (ANEEL)'],
   ];
   async function coletar(f, aviso) {
@@ -92,12 +98,13 @@
     const D = { f, F, centro, uf, R: {}, E: {} };
     const rodar = async (k, fn) => {
       aviso(k, 'wait');
-      const lim = (k === 'cob' || k === 'idade') ? 300000 : (k === 'cena' || k === 'aq' || k === 'cbers') ? 240000 : 120000;
+      // entorno: na 1ª vez o aparelho lê os catálogos dos órgãos (até ~3 min); depois ficam guardados por 30 dias
+      const lim = (k === 'cob' || k === 'idade') ? 300000 : (k === 'cena' || k === 'aq' || k === 'cbers' || k === 'entorno') ? 240000 : 120000;
       try { D.R[k] = await (typeof comLimite === 'function' ? comLimite(fn(), lim, `demorou mais de ${lim / 60000} min (internet lenta ou base fora do ar)`) : fn()); aviso(k, 'ok'); }
       catch (e) { console.warn(k, e); D.E[k] = e.message || String(e); aviso(k, 'erro', D.E[k]); }
     };
     const gov = Promise.all([
-      rodar('car', () => carNaArea(fb, uf)), rodar('sigef', () => sigefNaArea(fb, uf)), rodar('emb', () => embargosNaArea(viz)),
+      rodar('car', () => carNaArea(fb, uf)), rodar('sigef', () => sigefNaArea(fb, uf)), rodar('emb', () => embargosNaArea(viz, uf)),
       rodar('prodes', () => prodesNaArea(fb)), rodar('deter', () => deterNaArea(fb)), rodar('prot', () => protegidasNaArea(viz)),
       rodar('fogo', () => focosNaArea(viz, CONF.diasFocos)), rodar('credito', () => creditoNaArea(fb)), rodar('bioma', () => biomaNoPonto(centro[0], centro[1])),
       rodar('solo', () => soloNoPonto(centro[0], centro[1])), rodar('clima', () => climatologia(centro[0], centro[1])),
@@ -109,7 +116,7 @@
       await rodar('idade', () => idadePastagem(f));
       await rodar('aq', () => queimadasNaFazenda(f));
       await rodar('cena', () => cenaRecente(f));
-      await rodar('cbers', () => cenaCBERS(f));
+      await rodar('cbers', () => cenaAltaRes(f));
       await rodar('cob', () => classificarCobertura(f));
       await rodar('relevo', () => TD.calcular());
     })();
@@ -228,7 +235,7 @@
       { feats: (R.prot && !R.prot.erro ? Object.values(R.prot).flatMap(v => Array.isArray(v) ? v : []) : []), cor: '#c084fc', fill: 'rgba(192,132,252,.25)', larg: 2 },
       { feats: R.emb || [], cor: '#ff3b3b', fill: 'rgba(255,59,59,.35)', larg: 2 },
     ], pontos: ((R.fogo && R.fogo.focos) || []).map(o => ({ lon: +o.lon, lat: +o.lat, cor: '#ff7a00', r: 6 })) });
-    if (R.prodes) M.prodes = await mapa(f, { camadas: [{ feats: R.prodes, cor: '#ff9800', fill: 'rgba(255,152,0,.45)', larg: 1.5 }] });
+    if (R.prodes && R.prodes.length) M.prodes = await mapa(f, { camadas: [{ feats: R.prodes, cor: '#ff9800', fill: 'rgba(255,152,0,.45)', larg: 1.5 }] });
     if (A.deter && A.deter.rows) M.deter = await mapa(f, { camadas: [{ feats: A.deter.rows.map(r => r.ft), cor: '#ff2d55', fill: 'rgba(255,45,85,.35)', larg: 1.5 }] });
     if (R.aq) {
       const q = R.aq, paleta = ['#ffe08a', '#ffb347', '#ff7f2a', '#e8452c', '#a8121c', '#6b0a10'], cores = {};
@@ -286,7 +293,7 @@
         <div class="kpis k4">
           <div class="kpi"><b>${fmt(f.area, f.area < 100 ? 2 : 1)} ha</b><span>área do perímetro</span></div>
           <div class="kpi"><b>${esc(mun ? `${mun} - ${uf}` : uf)}</b><span>município</span></div>
-          <div class="kpi"><b>${Number.isFinite(cd.mf) ? fmt(cd.mf, 2) : '—'}</b><span>módulos fiscais</span></div>
+          <div class="kpi"><b>${Number.isFinite(cd.mf) ? fmt(cd.mf, 2) : '—'}</b><span>módulos fiscais${Number.isFinite(cd.mf) ? ' · ' + classeFundiaria(cd.mf) : ''}</span></div>
           <div class="kpi"><b>${esc(A.rl.bioma || '—')}</b><span>bioma${A.rl.legal ? ' · Amazônia Legal' : ''}</span></div>
         </div>
         <div class="chips"><span>Tipos de análise</span>${chips.map(c => `<i>${c}</i>`).join('')}</div>
@@ -435,12 +442,23 @@
         ${c.divStats ? tab(['Divisão', 'Área', 'NDVI', 'NDRE', 'Nuvem'], c.divStats.map(d => [esc(d.nome), ha(d.area), n1(d.ndvi, 2), n1(d.ndre, 2), fmt(d.nuvem * 100, 0) + '%'])) : ''}`);
     }
 
-    // ---- Imagem de 2 m (CBERS-4A) ----
+    // ---- Imagem de alta resolução: CBERS-4A; sem ela, o mosaico Esri ----
     if (R.cbers) {
-      const mc = await mapa(f, { rasters: [{ url: renderCanvas(R.cbers, 'rgb', true), bounds: R.cbers.g.bounds, alpha: 1, suave: true }] });
-      pg('Imagem de alta resolução (CBERS-4A)', `Satélite brasileiro CBERS-4A (INPE), câmera WPM, 2 m em cor real · ${dBR(R.cbers.it.properties.datetime)}.`, `
-        ${fig(mc, 'Cinco vezes mais detalhe que o Sentinel-2: dá para ver estradas, cercas largas, aguadas, manchas de juquira e babaçu.')}
-        <p class="nota">O CBERS-4A passa a cada 31 dias e não tem máscara de nuvem: a imagem pode ser mais antiga que a do Sentinel-2 e ter nuvens. Serve para ver detalhes; os índices de vigor (NDVI) continuam vindo do Sentinel-2.</p>`);
+      const c = R.cbers, al = c.alta || { tipo: 'cb4a' };
+      const subst = al.faltou && al.faltou.length ? `<p class="nota">Sem imagem do CBERS-4A (2 m, cor real) para esta área: ${esc(al.faltou[0].replace(/^CBERS-4A: /, ''))}. No lugar dela, o mosaico de alta resolução da Esri.</p>` : '';
+      if (al.tipo === 'esri') {
+        const me = await mapa(f, { W: 1200, H: 760 });
+        const quando = c.data ? `foto de ${dBR(c.data)}` : 'data da foto não informada pelo serviço';
+        pg('Imagem de alta resolução (mosaico Esri)', `Mosaico Esri World Imagery${c.origem ? ` (${esc(c.origem)})` : ''}${c.res ? `, ${fmt(c.res, c.res < 1 ? 1 : 0)} m` : ''} · ${quando}.`, `
+          ${fig(me, 'Fotos de satélites comerciais juntadas num mosaico: mostra estradas, cercas largas, aguadas, sedes e manchas de mata em detalhe.')}
+          ${subst}
+          <p class="nota">O mosaico não é atualizado a cada passagem: a foto pode ter alguns anos. Serve para ver detalhes; a situação atual da cobertura e os índices de vigor (NDVI) vêm do Sentinel-2.</p>`);
+      } else {
+        const mc = await mapa(f, { rasters: [{ url: renderCanvas(c, 'rgb', true), bounds: c.g.bounds, alpha: 1, suave: true }] });
+        pg('Imagem de alta resolução (CBERS-4A)', `Satélite brasileiro CBERS-4A (INPE), câmera WPM, 2 m em cor real · ${dBR(c.it.properties.datetime)}.`, `
+          ${fig(mc, 'Cinco vezes mais detalhe que o Sentinel-2: dá para ver estradas, cercas largas, aguadas, manchas de juquira e babaçu.')}
+          <p class="nota">O CBERS-4A passa a cada 31 dias e não tem máscara de nuvem: a imagem pode ser mais antiga que a do Sentinel-2 e ter nuvens. Serve para ver detalhes; os índices de vigor (NDVI) continuam vindo do Sentinel-2.</p>`);
+      }
     }
 
     // ---- Relevo ----
@@ -577,7 +595,7 @@
         ['Uso do solo e pastagem', A.uso ? A.uso.cit + (A.uso.m.alt ? ' (MapBiomas com downloads suspensos)' : '') : 'MapBiomas (10 m e 30 m)', 'pixels dentro do limite'],
         ['Vegetação em 2008', R.u08 ? (R.u08.fonte === 'tc' ? 'TerraClass 2008 (INPE / Embrapa, 30 m)' : R.u08.fonte === 'prodes' ? 'PRODES Brasil (INPE, 30 m, todos os biomas)' : 'MapBiomas Coleção 10 (30 m)') : 'Não consultado', 'pixels de vegetação nativa dentro do limite'],
         ['Imagem e vigor', 'Sentinel-2 (ESA/Copernicus, Earth Search)', 'imagem mais limpa dos últimos 4 meses'],
-        ['Imagem de 2 m', 'CBERS-4A WPM (INPE, Brazil Data Cube)', 'imagem mais recente com pouca nuvem que cobre a área'],
+        R.cbers && R.cbers.esri ? ['Imagem de alta resolução', 'Esri World Imagery (mosaico de satélites comerciais)', 'sem imagem CBERS-4A da área; foto do mosaico no centro do imóvel'] : ['Imagem de 2 m', 'CBERS-4A WPM (INPE, Brazil Data Cube)', 'imagem mais recente com pouca nuvem que cobre a área'],
         ['Condição da cobertura', 'Sentinel-2, série de 12 meses (10 m)', 'NDVI na seca e nas águas, por pixel; comparação com 3 anos antes'],
         ['Bioma', 'IBGE via INPE/TerraBrasilis', 'centro do imóvel'],
         ['Relevo', 'SRTM (Terrain Tiles, ~30 m)', 'declividade de Horn, classes Embrapa'],

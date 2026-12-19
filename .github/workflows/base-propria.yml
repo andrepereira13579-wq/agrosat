@@ -1,0 +1,78 @@
+# Base própria do AgroSat: cópia semanal de CAR, SIGEF e embargos do IBAMA (por estado), para o
+# relatório continuar funcionando quando os sites do governo caem. Gera os blocos com
+# ferramentas/base_propria.py e envia para o Cloudflare R2 (bucket agrosat-base); o servidor-ponte
+# entrega ao app em https://agrosat-ponte.../base/<UF>/...
+#
+# Segredos necessários (Settings > Secrets and variables > Actions):
+#   CLOUDFLARE_ACCOUNT_ID   (o mesmo do servidor-ponte)
+#   R2_ACCESS_KEY_ID e R2_SECRET_ACCESS_KEY   (chave de API do R2, permissão de leitura e escrita no bucket)
+name: Base própria (CAR, SIGEF, embargos)
+
+on:
+  schedule:
+    - cron: '23 6 * * 0'          # todo domingo, 03:23 em Brasília
+  workflow_dispatch:
+    inputs:
+      ufs:
+        description: 'Estados (ex.: MA ou MA,PI)'
+        default: 'MA'
+      temas:
+        description: 'Temas (car, sigef, emb)'
+        default: 'car,sigef,emb'
+  push:
+    branches: [feature/agrosat-comercial]
+    paths:
+      - 'ferramentas/base_propria.py'
+      - '.github/workflows/base-propria.yml'
+
+concurrency:
+  group: base-propria
+  cancel-in-progress: false
+
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      TEM_R2: ${{ secrets.R2_ACCESS_KEY_ID != '' && secrets.R2_SECRET_ACCESS_KEY != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+      BASE_UFS: ${{ github.event.inputs.ufs || 'MA' }}
+      BASE_TEMAS: ${{ github.event.inputs.temas || 'car,sigef,emb' }}
+    steps:
+      - name: Sem as chaves do R2
+        if: env.TEM_R2 != 'true'
+        run: |
+          echo "::warning::Faltam os segredos R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY ou CLOUDFLARE_ACCOUNT_ID (Settings > Secrets and variables > Actions). Nada foi baixado."
+      - uses: actions/checkout@v4
+        if: env.TEM_R2 == 'true'
+      - uses: actions/setup-python@v5
+        if: env.TEM_R2 == 'true'
+        with:
+          python-version: '3.12'
+      - name: Baixar das bases do governo e montar os blocos
+        if: env.TEM_R2 == 'true'
+        env:
+          BASE_SAIDA: saida_base
+        run: python3 ferramentas/base_propria.py
+      - name: Enviar para o Cloudflare R2
+        if: env.TEM_R2 == 'true'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2: https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
+        run: |
+          set -e
+          for UF in $(echo "$BASE_UFS" | tr ',' ' '); do
+            [ -f "saida_base/$UF/meta.json" ] || continue
+            # só substitui os temas que vieram completos; os outros continuam como estavam no R2
+            for T in $(cat "saida_base/$UF/atualizados.txt" 2>/dev/null); do
+              echo "Enviando $UF/$T…"
+              aws s3 sync "saida_base/$UF/$T" "s3://agrosat-base/$UF/$T" --delete --endpoint-url "$R2" \
+                --content-type 'application/json; charset=utf-8' --only-show-errors
+            done
+            # o meta.json vai por último: o app só passa a usar os blocos novos depois que eles já estão lá
+            aws s3 cp "saida_base/$UF/meta.json" "s3://agrosat-base/$UF/meta.json" --endpoint-url "$R2" \
+              --content-type 'application/json; charset=utf-8' --only-show-errors
+            echo "### $UF" >> "$GITHUB_STEP_SUMMARY"
+            python3 -c "import json,sys;m=json.load(open(sys.argv[1]));[print(f'- {k}: {v.get(\"n\")} feições, {len(v.get(\"blocos\",[]))} blocos, baixado {v.get(\"baixado\")}' + (f', carga {v[\"carga\"]}' if v.get('carga') else '') + (f' — ÚLTIMA FALHA: {v[\"ultima_falha\"]}' if v.get('ultima_falha') else '')) for k,v in m['temas'].items()]" "saida_base/$UF/meta.json" >> "$GITHUB_STEP_SUMMARY"
+          done

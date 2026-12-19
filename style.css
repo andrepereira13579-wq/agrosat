@@ -11,6 +11,7 @@ button,input,select{font:inherit;color:inherit}
   padding:10px 14px;background:#0a110d;border-bottom:1px solid var(--line)}
 .brand{font-weight:800;font-size:18px;letter-spacing:.2px}
 .brand small{font-weight:500;color:var(--mut);font-size:12px;margin-left:6px}
+.brandimg{display:block;height:38px;width:auto}
 .logo{color:var(--ac)}
 .farmbar{display:flex;gap:6px;align-items:center;flex:1;justify-content:flex-end;min-width:240px}
 .farmbar select{flex:1;max-width:280px}
@@ -169,3 +170,51 @@ details{margin-top:6px}summary{cursor:pointer;color:var(--ac2);font-size:12.5px}
 .lotdem{position:absolute;left:-2px;right:-2px;height:2px;background:#fff}
 .lotdef{position:absolute;top:-2px;width:8px;height:8px;border-radius:50%;background:#e8452c}
 .lotcol span{position:absolute;bottom:-16px;font-size:10px;color:var(--mut)}
+
+/* ---------- conta (Fase 4) ---------- */
+.authgate{position:fixed;inset:0;z-index:3000;background:#0a110d;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px;overflow:auto}
+.authcard{width:100%;max-width:380px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 18px;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+.authcard label{display:block;margin:10px 0 0;font-size:13px;color:var(--mut)}
+.authcard label input,.authcard label select{display:block;width:100%;margin-top:4px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 11px;font-size:16px}
+.authcard label.chk{display:flex;gap:8px;align-items:flex-start;font-size:13px}
+.authcard label.chk input{width:auto;margin-top:2px}
+.authbrand{font-weight:800;font-size:20px;margin-bottom:14px}
+.authbrand small{display:block;font-weight:500;color:var(--mut);font-size:12.5px;margin-top:2px}
+.authlogo{display:block;width:100%;max-width:300px;height:auto;margin:0 auto 10px}
+.authbrand:has(.authlogo){text-align:center}
+.authgate>.authcard{position:relative;z-index:1}
+.authart{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+/* tela de entrada: arte no fundo, logo em cima, opções embaixo */
+.authgate>.authlogin{background:transparent;border:0;box-shadow:none;padding:0;max-width:400px;
+  min-height:100%;display:flex;flex-direction:column;justify-content:space-between;gap:18px}
+.authlogin .authbrand{margin:6vh 0 0}
+.authlogin .authlogo{max-width:320px;filter:drop-shadow(0 6px 18px rgba(0,0,0,.45))}
+.aupainel{background:rgba(10,17,13,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:16px 16px 12px;margin-bottom:max(8px,env(safe-area-inset-bottom))}
+.autitulo{margin:0 0 4px;font-weight:800;font-size:17px;text-align:center}
+.auopcoes{display:flex;flex-direction:column;gap:10px}
+.aubtn{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;
+  border-radius:12px;border:0;background:#fff;color:#1b1f1c;font-weight:700;font-size:15.5px;cursor:pointer}
+.aubtn svg{width:20px;height:20px;flex:none}
+.aubtn.email{background:var(--ac);color:#06210f}
+.aubtn:disabled{opacity:.7}
+.aubtn:focus-visible{outline:3px solid var(--ac2);outline-offset:2px}
+.auult{display:none;position:absolute;top:-9px;right:10px;background:var(--ac2);color:#06210f;
+  font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:99px;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.aubtn.ult .auult{display:block}
+.aulegal{margin:12px 0 0;text-align:center;font-size:12px;line-height:1.45;color:var(--mut)}
+.aulegal a{color:var(--tx);text-decoration:underline}
+.authmsg{margin:12px 0 0;padding:9px 11px;border-radius:8px;background:rgba(255,107,107,.12);color:#ffb3b3;font-size:13.5px}
+.authmsg.ok{background:rgba(62,207,110,.12);color:var(--ac2)}
+.authcard .btn.full{margin-top:14px;padding:11px}
+.authlinks{display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:space-between;margin:12px 0 0;font-size:13.5px}
+.authlinks a{color:var(--ac2)}
+body.semconta .layout,body.semconta header.top{visibility:hidden}
+.licaviso{background:#2b2a12;color:#ffe9a8;border-bottom:1px solid #4a4520;padding:7px 14px;font-size:13.5px}
+.licaviso.grave{background:#3a1414;color:#ffc2c2;border-color:#5a2020}
+.licaviso a{color:inherit;font-weight:700}
+.contagrid{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px;margin:6px 0 10px}
+.contagrid span{color:var(--mut)}
+.contagrid .st-ativa,.contagrid .st-teste{color:var(--ac2)}
+.contagrid .st-expirada,.contagrid .st-suspensa,.contagrid .st-cancelada,.contagrid .st-pendente{color:var(--warn)}

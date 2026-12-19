@@ -6,9 +6,11 @@
      /?url=<endereço>                         repassa a consulta (GET)
      /focos?bbox=oeste,sul,leste,norte&dias=10  focos de queimada INPE dentro da área
      /saude                                   teste rápido ("ok")
+     /base/<UF>/...json                       base própria (CAR, SIGEF, embargos) guardada no Cloudflare R2,
+                                              gerada toda semana por ferramentas/base_propria.py
 */
 
-const VERSAO_PONTE = 3;   // o app compara com a sua cópia e avisa quando a ponte precisa ser atualizada
+const VERSAO_PONTE = 4;   // o app compara com a sua cópia e avisa quando a ponte precisa ser atualizada
 const PERMITIDOS = [
   'geoserver.car.gov.br',          // CAR / SICAR
   'acervofundiario.incra.gov.br',  // SIGEF / INCRA
@@ -63,7 +65,9 @@ async function repassar(alvo, req) {
   const cab = { 'User-Agent': UA, 'Accept': '*/*' };
   const range = req && req.headers.get('Range');
   if (range) cab['Range'] = range;   // leitura parcial de imagens (COG)
-  const r = await fetch(u.toString(), { headers: cab, cf: range ? undefined : { cacheTtl: 3600, cacheEverything: true } });
+  // Guarda só respostas boas. Antes guardava tudo por 1 h, inclusive erro 502 do órgão: as novas tentativas
+  // do app recebiam o mesmo erro guardado (causa do "PRODES 502 após três tentativas", 17/12/2026).
+  const r = await fetch(u.toString(), { headers: cab, cf: range ? undefined : { cacheEverything: true, cacheTtlByStatus: { '200-299': 3600, '404': 60, '500-599': 0 } } });
   const h = new Headers(CORS);
   h.set('Content-Type', r.headers.get('Content-Type') || 'application/octet-stream');
   for (const k of ['Content-Range', 'Content-Length', 'Accept-Ranges']) if (r.headers.get(k)) h.set(k, r.headers.get(k));
@@ -86,7 +90,7 @@ async function focos(params) {
   await Promise.all(Array.from({ length: dias + 1 }, async (_, k) => {
     const nome = `focos_diario_br_${diaUTC(k)}.csv`;
     try {
-      const r = await fetch(base + nome, { headers: { 'User-Agent': UA }, cf: { cacheTtl: k === 0 ? 1800 : 86400, cacheEverything: true } });
+      const r = await fetch(base + nome, { headers: { 'User-Agent': UA }, cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': k === 0 ? 1800 : 86400, '404': 300, '500-599': 0 } } });
       if (!r.ok) return;
       const txt = await r.text();
       const linhas = txt.split(/\r?\n/);
@@ -107,11 +111,29 @@ async function focos(params) {
   return json({ arquivos: lidos.sort(), focos: saida });
 }
 
+// Base própria: lê do R2 (binding BASE, em ponte/wrangler.toml). Só arquivos .json dentro de <UF>/.
+async function base(u, env) {
+  if (!env || !env.BASE) return json({ erro: 'base própria ainda não configurada no servidor-ponte' }, 503);
+  const k = decodeURIComponent(u.pathname.slice('/base/'.length));
+  if (!/^[A-Z]{2}\/[a-z0-9_\-\/]+\.json$/.test(k) || k.includes('..') || k.includes('//')) return json({ erro: 'caminho inválido' }, 400);
+  const o = await env.BASE.get(k);
+  if (!o) return json({ erro: 'não encontrado na base própria' }, 404);
+  const h = new Headers(CORS);
+  h.set('Content-Type', 'application/json; charset=utf-8');
+  // meta.json muda toda semana; os blocos vêm com ?v=<data da geração>, então podem ficar 7 dias em cache
+  h.set('Cache-Control', k.endsWith('/meta.json') ? 'public, max-age=600' : 'public, max-age=604800');
+  if (o.httpEtag) h.set('ETag', o.httpEtag);
+  return new Response(o.body, { headers: h });
+}
+
 export default {
-  async fetch(req) {
+  async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
     const u = new URL(req.url);
-    if (u.pathname === '/saude') return json({ ok: true, versao: VERSAO_PONTE });
+    if (u.pathname === '/saude') return json({ ok: true, versao: VERSAO_PONTE, base: !!(env && env.BASE) });
+    if (u.pathname.startsWith('/base/')) {
+      try { return await base(u, env); } catch (e) { return json({ erro: 'falha ao ler a base própria: ' + e.message }, 502); }
+    }
     if (u.pathname === '/focos') return focos(u.searchParams);
     const alvo = u.searchParams.get('url');
     if (!alvo) return json({ erro: 'informe ?url=' }, 400);
