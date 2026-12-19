@@ -2,6 +2,12 @@
    roda todas as consultas de uma vez e monta um documento por temas, com sumário de conformidade,
    mapa de cada tema sobre imagem de satélite, tabelas, gráficos e metodologia. */
 'use strict';
+
+// Classe do imóvel pelo número de módulos fiscais (Lei 8.629/1993, art. 4º). Informativo: vale o que constar no CAR/INCRA.
+function classeFundiaria(mf) {
+  if (!Number.isFinite(mf) || mf <= 0) return '';
+  return mf <= 4 ? 'pequena propriedade' : mf <= 15 ? 'média propriedade' : 'grande propriedade';
+}
 (function () {
   const TILE = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
   const merc = (lon, lat, z) => { const n = 256 * 2 ** z, r = lat * Math.PI / 180; return [(lon + 180) / 360 * n, (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n]; };
@@ -229,7 +235,7 @@
       { feats: (R.prot && !R.prot.erro ? Object.values(R.prot).flatMap(v => Array.isArray(v) ? v : []) : []), cor: '#c084fc', fill: 'rgba(192,132,252,.25)', larg: 2 },
       { feats: R.emb || [], cor: '#ff3b3b', fill: 'rgba(255,59,59,.35)', larg: 2 },
     ], pontos: ((R.fogo && R.fogo.focos) || []).map(o => ({ lon: +o.lon, lat: +o.lat, cor: '#ff7a00', r: 6 })) });
-    if (R.prodes) M.prodes = await mapa(f, { camadas: [{ feats: R.prodes, cor: '#ff9800', fill: 'rgba(255,152,0,.45)', larg: 1.5 }] });
+    if (R.prodes && R.prodes.length) M.prodes = await mapa(f, { camadas: [{ feats: R.prodes, cor: '#ff9800', fill: 'rgba(255,152,0,.45)', larg: 1.5 }] });
     if (A.deter && A.deter.rows) M.deter = await mapa(f, { camadas: [{ feats: A.deter.rows.map(r => r.ft), cor: '#ff2d55', fill: 'rgba(255,45,85,.35)', larg: 1.5 }] });
     if (R.aq) {
       const q = R.aq, paleta = ['#ffe08a', '#ffb347', '#ff7f2a', '#e8452c', '#a8121c', '#6b0a10'], cores = {};
@@ -287,7 +293,7 @@
         <div class="kpis k4">
           <div class="kpi"><b>${fmt(f.area, f.area < 100 ? 2 : 1)} ha</b><span>área do perímetro</span></div>
           <div class="kpi"><b>${esc(mun ? `${mun} - ${uf}` : uf)}</b><span>município</span></div>
-          <div class="kpi"><b>${Number.isFinite(cd.mf) ? fmt(cd.mf, 2) : '—'}</b><span>módulos fiscais</span></div>
+          <div class="kpi"><b>${Number.isFinite(cd.mf) ? fmt(cd.mf, 2) : '—'}</b><span>módulos fiscais${Number.isFinite(cd.mf) ? ' · ' + classeFundiaria(cd.mf) : ''}</span></div>
           <div class="kpi"><b>${esc(A.rl.bioma || '—')}</b><span>bioma${A.rl.legal ? ' · Amazônia Legal' : ''}</span></div>
         </div>
         <div class="chips"><span>Tipos de análise</span>${chips.map(c => `<i>${c}</i>`).join('')}</div>

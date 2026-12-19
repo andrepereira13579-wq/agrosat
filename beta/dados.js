@@ -265,7 +265,9 @@ async function embargosNaArea(b, uf) {
   catch (e) { erroPamgia = e; console.warn('PAMGIA falhou:', e.message); }
   if (uf) try { return BASEP.aviso(await BASEP.naArea(uf, 'emb', b), 'Embargos do IBAMA (PAMGIA)'); } catch (e1) { console.warn('base própria (embargos):', e1.message); }
   if (!CONF.proxy) throw new Error('o servidor do IBAMA (PAMGIA) não respondeu: ' + erroPamgia.message);
-  return (await getGeo(`https://siscom.ibama.gov.br/geoserver/publica/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=publica:vw_brasil_adm_embargo_a&outputFormat=application/json&srsName=EPSG:4326&maxFeatures=500&bbox=${bboxStr(b)}`)).features;
+  const fs = (await getGeo(`https://siscom.ibama.gov.br/geoserver/publica/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=publica:vw_brasil_adm_embargo_a&outputFormat=application/json&srsName=EPSG:4326&maxFeatures=500&bbox=${bboxStr(b)}`)).features;
+  fs._siscom = true;   // os agentes informam a fonte usada
+  return fs;
 }
 // Áreas protegidas e territórios: IBAMA/PAMGIA (ArcGIS) e, se falhar, FUNAI/CMR (WFS)
 const PROTEGIDAS = [
@@ -283,17 +285,7 @@ async function protegidasNaArea(b) {
   }));
   return out;
 }
-// PRODES (Amazônia Legal e Cerrado)
-async function prodesNaArea(b) {
-  const out = [];
-  for (const [ws, nome] of [['prodes-legal-amz', 'Amazônia Legal'], ['prodes-cerrado-nb', 'Cerrado']]) {
-    try {
-      const fc = await getGeo(`https://terrabrasilis.dpi.inpe.br/geoserver/${ws}/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=${ws}:yearly_deforestation&outputFormat=application/json&srsName=EPSG:4326&maxFeatures=2000&bbox=${bboxStr(b)}`);
-      fc.features.forEach(f => f.properties._fonte = nome); out.push(...fc.features);
-    } catch (e) { if (ws === 'prodes-cerrado-nb' && !out.length) throw e; }
-  }
-  return out;
-}
+// PRODES (Amazônia Legal e Cerrado): ver terrabrasilis.js (tentativas, paginação, cópia local, situação de cada camada)
 // Focos de queimada INPE
 async function focosNaArea(b, dias) {
   if (CONF.proxy) {
@@ -502,22 +494,43 @@ const RENDER = {
     return { nivel, resumo, detalhes: rows.length ? tabela(['TAD', 'Data', 'Infração', 'Área', 'Distância'], rows.map(r => [esc(r.tad), r.data ? dBR(r.data) : '—', esc(String(r.inf).slice(0, 90)), ha(r.area), r.oh ? `<b>dentro (${ha(r.oh)})</b>` : `${fmt(r.km, 1)} km`])) : '' };
   },
   prodes(feats, F) {
-    const rows = feats.map(ft => {
-      const p = ft.properties; let ano = +pick(p, 'year', 'ano');
-      if (!ano) { const m = String(pick(p, 'class_name', 'main_class') || '').match(/(19|20)\d\d/); ano = m ? +m[0] : NaN; }
-      return { ft, ano, oh: interHa(F, ft), fonte: p._fonte };
-    }).filter(r => r.oh > 0.05);
-    camada(rows.map(r => r.ft), { color: '#ff9800', weight: 1, fillColor: '#ff9800', fillOpacity: .45 }, ft => `<b>PRODES</b><br>${esc(pick(ft.properties, 'year', 'class_name') || '')}`);
-    const porAno = {}; rows.forEach(r => { const k = Number.isNaN(r.ano) ? 's/ano' : r.ano; porAno[k] = (porAno[k] || 0) + r.oh; });
-    const pos2008 = rows.filter(r => r.ano >= 2009).reduce((s, r) => s + r.oh, 0);
-    const total = rows.reduce((s, r) => s + r.oh, 0);
-    let nivel = 'ok', resumo = 'Nenhuma supressão de vegetação nativa mapeada pelo PRODES dentro da área.';
-    if (rows.length) {
-      nivel = pos2008 > 0 ? 'alerta' : 'ok';
-      resumo = `${ha(total)} de supressão mapeada pelo PRODES dentro da área${pos2008 > 0 ? `, sendo <b>${ha(pos2008)} depois de 2008</b> (após o marco de 22/07/2008 do Código Florestal; verifique se havia autorização)` : ', toda até 2008'}.`;
+    const info = feats._prodes;
+    const sit = info ? `<p class="hint">${esc(prodesSituacaoTexto(info))}</p>` : '';
+    // Última consulta válida guardada no aparelho: só das camadas que falharam agora, sempre separada e datada
+    const copiaTxt = () => {
+      if (!info || !info.copia.length) return '';
+      const cf = info.copia.flatMap(c => c.features.map(f => ({ ...f, properties: { ...f.properties } })));
+      const an = prodesAnalise(F, cf, info);
+      const datas = [...new Set(info.copia.map(c => dBR(c.salvo_em)))].join(', ');
+      return `<div class="hint" style="border-left:3px solid #999;padding-left:8px;margin-top:6px"><b>Última consulta válida (${datas}, guardada neste aparelho) — não é a situação atual:</b> ${an.rows.length ? `${ha(an.totalHa)} de desmatamento mapeado dentro da área (${fmt(an.totalPct, 1)}% do imóvel).` : 'nenhum desmatamento mapeado dentro da área.'}</div>`;
+    };
+    if (!info || info.situacao === 'indisponivel') {
+      return { nivel: 'erro', indisponivel: true, resumo: '<b>Não consultado – indisponibilidade do serviço.</b> O TerraBrasilis (INPE) não respondeu ao PRODES depois de várias tentativas; as demais análises não são afetadas. Gere o relatório de novo mais tarde.', detalhes: sit + copiaTxt() };
     }
-    const anos = Object.keys(porAno).sort();
-    return { nivel, resumo, detalhes: anos.length ? tabela(['Ano', 'Área na fazenda'], anos.map(a => [a, ha(porAno[a])])) + '<p class="hint">PRODES: mapeamento anual do INPE (Landsat, 30 m). Áreas pequenas podem não aparecer.</p>' : '' };
+    const an = prodesAnalise(F, feats, info);
+    const cor = { incremento: '#ff9800', residuo: '#c77800', acumulado: '#8d6e63' };
+    an.rows.forEach(r => camada([r.ft], { color: cor[r.tipo], weight: 1, fillColor: cor[r.tipo], fillOpacity: .45 }, ft => `<b>PRODES ${esc(r.bioma)}</b><br>${r.tipo === 'acumulado' ? 'acumulado até ' + r.ano : r.tipo === 'residuo' ? 'resíduo ' + r.ano : 'incremento ' + r.ano}${r.data_imagem ? '<br>imagem de ' + dBR(r.data_imagem) : ''}<br>${ha(r.ha)} na área`));
+    const parcial = info.situacao === 'parcial' ? ' <i>(consulta parcial: parte das camadas do INPE não respondeu; veja abaixo)</i>' : '';
+    let nivel = 'ok', resumo = `Nenhuma supressão de vegetação nativa mapeada pelo PRODES dentro da área.${parcial}`;
+    if (an.rows.length) {
+      nivel = an.incremento.pos2008Ha > 0 ? 'alerta' : 'ok';
+      const p = [`${ha(an.totalHa)} de supressão mapeada pelo PRODES dentro da área (${fmt(an.totalPct, 1)}% do imóvel)`];
+      if (an.acumulado.ha > 0) p.push(`${ha(an.acumulado.ha)} de desmatamento acumulado antigo (até ${an.acumulado.ate.join('/')})`);
+      if (an.incremento.ha > 0) p.push(`${ha(an.incremento.ha)} em incrementos anuais`);
+      if (an.residuo.ha > 0) p.push(`${ha(an.residuo.ha)} de resíduo`);
+      resumo = p.join('; ') + '.';
+      resumo += an.incremento.pos2008Ha > 0 ? ` <b>${ha(an.incremento.pos2008Ha)} depois de 2008</b> (${fmt(an.incremento.pos2008Pct, 1)}% do imóvel; após o marco de 22/07/2008 do Código Florestal; verifique se havia autorização).` : ' Nada mapeado depois de 2008.';
+      if (an.novo.ano) resumo += an.novo.ha > 0 ? ` <b>Incremento novo (PRODES ${an.novo.ano}, o mais recente publicado): ${ha(an.novo.ha)}.</b>` : ` Nenhum incremento no ano mais recente publicado (${an.novo.ano}).`;
+      resumo += parcial;
+    }
+    const nomeT = { incremento: 'Incremento anual', residuo: 'Resíduo', acumulado: 'Acumulado' };
+    const linhas = an.rows.slice().sort((a, b) => (b.ano || 0) - (a.ano || 0)).map(r => [esc(nomeT[r.tipo] + (r.novo ? ' (novo)' : '')), r.tipo === 'acumulado' ? 'até ' + r.ano : (Number.isNaN(r.ano) ? '—' : r.ano), esc(r.bioma), ha(r.ha), fmt(r.pct, 2) + '%', r.data_imagem ? dBR(r.data_imagem) : '—']);
+    const anos = Object.keys(an.incremento.porAno).sort();
+    const detalhes = (anos.length ? tabela(['Ano PRODES', 'Incremento na área'], anos.map(a => [a, ha(an.incremento.porAno[a])])) : '') +
+      (linhas.length ? tabela(['Tipo', 'Ano', 'Bioma', 'Área na fazenda', '% do imóvel', 'Data da imagem'], linhas) : '') +
+      sit + copiaTxt() +
+      '<p class="hint">PRODES: mapeamento anual do INPE (Landsat, 30 m); o ano PRODES vai de agosto a julho. Acumulado = desmatamento antigo consolidado (até 2000 no Cerrado, até 2007 na Amazônia); incremento = desmatamento novo de cada ano; resíduo = desmatamento de anos anteriores identificado depois (por nuvem, por exemplo). Áreas pequenas podem não aparecer. Registro do PRODES indica alteração da cobertura vista por satélite; não significa, por si, infração.</p>';
+    return { nivel, resumo, detalhes, prodes: an };
   },
   fogo(res, F) {
     const fs = (res.focos || []).map(o => ({ o, pt: turf.point([+o.lon, +o.lat]) }));

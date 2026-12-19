@@ -12,7 +12,7 @@ function periodoClima() {
 async function buscarClima(lon, lat, ini, fim) {
   const hoje = new Date(), dias = Math.round((new Date(fim) - new Date(ini)) / 864e5) + 1;
   const diasAtras = Math.round((hoje - new Date(ini)) / 864e5);
-  const vars = 'precipitation_sum,temperature_2m_max,temperature_2m_min';
+  const vars = 'precipitation_sum,temperature_2m_max,temperature_2m_min,et0_fao_evapotranspiration';
   const base = `latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&timezone=auto&daily=${vars}`;
   let hist;
   if (diasAtras <= 90) {
@@ -30,8 +30,8 @@ async function buscarClima(lon, lat, ini, fim) {
     if (!ra.ok) throw new Error('histórico de clima respondeu ' + ra.status);
     const a = (await ra.json()).daily, f = rf.ok ? (await rf.json()).daily : { time: [] };
     const ult = a.time[a.time.length - 1] || '';
-    hist = { time: [...a.time], precipitation_sum: [...a.precipitation_sum], temperature_2m_max: [...a.temperature_2m_max], temperature_2m_min: [...a.temperature_2m_min] };
-    f.time.forEach((t, i) => { if (t > ult) { hist.time.push(t); hist.precipitation_sum.push(f.precipitation_sum[i]); hist.temperature_2m_max.push(f.temperature_2m_max[i]); hist.temperature_2m_min.push(f.temperature_2m_min[i]); } });
+    hist = { time: [...a.time], precipitation_sum: [...a.precipitation_sum], temperature_2m_max: [...a.temperature_2m_max], temperature_2m_min: [...a.temperature_2m_min], et0_fao_evapotranspiration: [...(a.et0_fao_evapotranspiration || [])] };
+    f.time.forEach((t, i) => { if (t > ult) { hist.time.push(t); hist.precipitation_sum.push(f.precipitation_sum[i]); hist.temperature_2m_max.push(f.temperature_2m_max[i]); hist.temperature_2m_min.push(f.temperature_2m_min[i]); hist.et0_fao_evapotranspiration.push((f.et0_fao_evapotranspiration || [])[i]); } });
   }
   return hist;
 }
@@ -46,11 +46,13 @@ async function atualizarClima() {
     const hoje = isoDay(new Date()), tb = +$('clBase').value;
     const idx = d.time.map((t, i) => i).filter(i => d.time[i] >= ini && d.time[i] <= fim && d.time[i] <= hoje);
     const prev = d.time.map((t, i) => i).filter(i => d.time[i] > hoje).slice(0, 7);
-    let acc = 0, gdd = 0;
+    let acc = 0, gdd = 0, etAcc = 0, nEt = 0, bal = 0, balMin = 0, diasDef = 0;
+    const et0 = d.et0_fao_evapotranspiration || [];
     const serie = idx.map(i => {
       const p = d.precipitation_sum[i] || 0, tx = d.temperature_2m_max[i], tn = d.temperature_2m_min[i];
       acc += p; if (tx != null && tn != null) gdd += Math.max(0, (tx + tn) / 2 - tb);
-      return { t: d.time[i], p, acc, tx, tn, gdd };
+      const e = et0[i]; if (e != null) { etAcc += e; nEt++; bal += p - e; if (p < e) diasDef++; balMin = Math.min(balMin, bal); }
+      return { t: d.time[i], p, acc, tx, tn, gdd, bal: e != null ? bal : null };
     });
     const ult = serie[serie.length - 1] || { acc: 0, gdd: 0 };
     const diasChuva = serie.filter(s => s.p >= 1).length;
@@ -59,7 +61,7 @@ async function atualizarClima() {
     const med = k => { const v = serie.map(s => s[k]).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : NaN; };
     const tmax = Math.max(...serie.map(s => s.tx ?? -99)), tmin = Math.min(...serie.map(s => s.tn ?? 99));
     const chuvaPrev = prev.reduce((s, i) => s + (d.precipitation_sum[i] || 0), 0);
-    CL.dados = { ini, fim, tb, serie, chuva: ult.acc, gdd: ult.gdd, diasChuva, maior, seco, tmaxMed: med('tx'), tminMed: med('tn'), tmax, tmin, chuvaPrev, prev: prev.map(i => ({ t: d.time[i], p: d.precipitation_sum[i] || 0, tx: d.temperature_2m_max[i], tn: d.temperature_2m_min[i] })) };
+    CL.dados = { ini, fim, tb, serie, et0: nEt ? etAcc : NaN, balanco: nEt ? bal : NaN, diasDef, temEt: nEt > 0, chuva: ult.acc, gdd: ult.gdd, diasChuva, maior, seco, tmaxMed: med('tx'), tminMed: med('tn'), tmax, tmin, chuvaPrev, prev: prev.map(i => ({ t: d.time[i], p: d.precipitation_sum[i] || 0, tx: d.temperature_2m_max[i], tn: d.temperature_2m_min[i] })) };
     desenharClima();
   } catch (e) { console.error(e); $('clResumo').innerHTML = `<p class="hint">Não consegui consultar o clima: ${esc(e.message)}</p>`; }
   finally { $('clBtn').disabled = false; }
@@ -74,7 +76,10 @@ function desenharClima() {
       <div class="kpi"><b>${fmt(D.maior.p, 0)} mm</b><span>maior chuva${D.maior.t ? ' (' + dBR(D.maior.t).slice(0, 5) + ')' : ''}</span></div>
       <div class="kpi"><b>+${fmt(D.gdd, 0)}</b><span>soma térmica (°C·dia, base ${D.tb})</span></div>
       <div class="kpi"><b>${fmt(D.tmaxMed, 1)}° / ${fmt(D.tminMed, 1)}°</b><span>máx / mín médias</span></div>
+      ${D.temEt ? `<div class="kpi"><b>${fmt(D.et0, 0)} mm</b><span>evapotranspiração (ETo)</span></div>
+      <div class="kpi"><b>${D.balanco >= 0 ? '+' : '−'}${fmt(Math.abs(D.balanco), 0)} mm</b><span>balanço chuva − ETo</span></div>` : ''}
     </div>
+    ${D.temEt ? `<p class="hint">Balanço hídrico simples: chuva menos a evapotranspiração de referência (ETo, FAO-56, Open-Meteo). Negativo = faltou água para um capim bem formado em ${D.diasDef} de ${D.serie.length} dias. Não considera o solo nem o armazenamento de água; serve para comparar períodos e anos.</p>` : ''}
     <p class="hint">${dBR(D.ini)} a ${dBR(D.fim)} · extremos: ${fmt(D.tmax, 1)} °C e ${fmt(D.tmin, 1)} °C.</p>`;
   const lab = D.serie.map(s => dBR(s.t).slice(0, 5));
   const eixo = { ticks: { color: '#9db3a4', maxTicksLimit: 7, maxRotation: 0 }, grid: { display: false } };
@@ -85,6 +90,7 @@ function desenharClima() {
     data: { labels: lab, datasets: [
       { type: 'line', label: 'Acumulada (mm)', data: D.serie.map(s => s.acc), borderColor: '#5aa9ff', backgroundColor: 'rgba(90,169,255,.15)', fill: true, pointRadius: 0, tension: .2, yAxisID: 'y' },
       { type: 'bar', label: 'Diária (mm)', data: D.serie.map(s => s.p), backgroundColor: '#2f6fb3', yAxisID: 'y2' },
+      ...(D.temEt ? [{ type: 'line', label: 'Balanço chuva − ETo (mm)', data: D.serie.map(s => s.bal), borderColor: '#e0a030', pointRadius: 0, borderWidth: 1.6, borderDash: [5, 3], tension: .2, yAxisID: 'y' }] : []),
     ] },
     options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, scales: { x: eixo, y: yy('acumulada (mm)'), y2: { position: 'right', ticks: { color: '#9db3a4' }, grid: { display: false } } }, plugins: leg },
   });
