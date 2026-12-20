@@ -115,11 +115,13 @@ TEMAS = {
 _via_ponte = os.environ.get('BASE_VIA_PONTE') == '1'
 
 
-def baixar_json(url, tentativas=5):
+def baixar_json(url, tentativas=8):
     global _via_ponte
     erro = None
     for t in range(tentativas):
-        alvo = f'{PONTE}/?url={urllib.parse.quote(url, safe="")}' if _via_ponte else url
+        # depois de passar para a ponte, ainda tenta direto de vez em quando (a ponte corta respostas lentas: HTTP 524)
+        ponte = _via_ponte and t % 3 != 2
+        alvo = f'{PONTE}/?url={urllib.parse.quote(url, safe="")}' if ponte else url
         try:
             req = urllib.request.Request(alvo, headers={'User-Agent': UA})
             with urllib.request.urlopen(req, timeout=240) as r:
@@ -132,7 +134,7 @@ def baixar_json(url, tentativas=5):
             if not _via_ponte and t >= 1:
                 print(f'  direto falhou ({e}); passando a usar o servidor-ponte', flush=True)
                 _via_ponte = True
-            time.sleep(min(60, 5 * (t + 1)))
+            time.sleep(min(120, 10 * (t + 1)))
     raise RuntimeError(f'não consegui baixar depois de {tentativas} tentativas: {erro}')
 
 
@@ -218,7 +220,7 @@ def arredonda(c):
     return [arredonda(v) for v in c] if isinstance(c[0], list) else [round(c[0], 6), round(c[1], 6)]
 
 
-def baixar_tb(uf, tk, pagina=2000):
+def baixar_tb(uf, tk, pagina=500):
     """PRODES/DETER do TerraBrasilis (WFS), paginado. O GeoServer do INPE dá 502 em ~50% das chamadas: baixar_json
     repete com espera e, se preciso, passa pelo servidor-ponte."""
     bb = UF_BBOX[uf]
@@ -248,7 +250,14 @@ def baixar_tb(uf, tk, pagina=2000):
             filtro = urllib.parse.quote(f'year>=2008 AND BBOX(geom,{bb[0]},{bb[1]},{bb[2]},{bb[3]})')
             i = 0
             while True:
-                fs = baixar_json(f'{base}&maxFeatures={pagina}&startIndex={i}&sortBy=uuid&CQL_FILTER={filtro}', tentativas=8).get('features') or []
+                try:
+                    fs = baixar_json(f'{base}&maxFeatures={pagina}&startIndex={i}&sortBy=uuid&CQL_FILTER={filtro}', tentativas=6).get('features') or []
+                except RuntimeError:
+                    if pagina > 100:   # resposta cortada no meio (JSON incompleto): pede páginas menores
+                        pagina //= 2
+                        print(f'  diminuindo a página para {pagina}', flush=True)
+                        continue
+                    raise
                 guardar(fs)
                 i += len(fs)
                 if len(fs) < pagina:
