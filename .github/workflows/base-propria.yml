@@ -48,11 +48,14 @@ jobs:
         run: |
           git clone --depth 1 --branch base-propria "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" pub 2>/dev/null || { mkdir -p pub; echo "(primeira carga)"; }
       - name: Baixar das bases do governo e montar os blocos
+        timeout-minutes: 270
+        continue-on-error: true
         env:
           BASE_SAIDA: saida_base
           BASE_ANTERIOR: file://${{ github.workspace }}/pub/{UF}/meta.json
         run: python3 ferramentas/base_propria.py
       - name: Publicar no ramo base-propria
+        if: always()
         run: |
           set -e
           for UF in $(echo "$BASE_UFS" | tr ',' ' '); do

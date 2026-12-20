@@ -335,6 +335,15 @@ def main():
         meta = {'uf': uf, 'tile': TILE, 'gerado': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%MZ'),
                 'temas': dict(ant.get('temas') or {})}
         atualizados = []
+
+        def salvar():
+            # grava depois de cada tema: se o tempo do GitHub acabar no meio, o que já terminou é publicado
+            os.makedirs(os.path.join(SAIDA, uf), exist_ok=True)
+            with open(os.path.join(SAIDA, uf, 'meta.json'), 'w', encoding='utf-8') as fh:
+                json.dump(meta, fh, ensure_ascii=False, indent=1)
+            with open(os.path.join(SAIDA, uf, 'atualizados.txt'), 'w') as fh:
+                fh.write('\n'.join(atualizados))
+
         for tk in temas:
             try:
                 feats, total, carga = baixar_tb(uf, tk) if TEMAS[tk].get('wfs') else baixar_tema(uf, tk)
@@ -351,11 +360,7 @@ def main():
                 print(f'[{uf} {tk}] FALHOU: {e}', flush=True)
                 if tk in meta['temas']:
                     meta['temas'][tk]['ultima_falha'] = f"{meta['gerado']}: {e}"
-        os.makedirs(os.path.join(SAIDA, uf), exist_ok=True)
-        with open(os.path.join(SAIDA, uf, 'meta.json'), 'w', encoding='utf-8') as fh:
-            json.dump(meta, fh, ensure_ascii=False, indent=1)
-        with open(os.path.join(SAIDA, uf, 'atualizados.txt'), 'w') as fh:
-            fh.write('\n'.join(atualizados))
+            salvar()
     sys.exit(1 if falhas and falhas == len(ufs) * len(temas) else 0)
 
 
