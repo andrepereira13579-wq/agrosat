@@ -8,7 +8,7 @@ on:
     inputs:
       roteiros:
         description: 'Roteiros: cadastro, situacao, imagens, relatorio, uso, clima'
-        default: 'cadastro'
+        default: 'viral'
   push:
     branches: [main]
     paths:
@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
-      ROTEIROS: ${{ github.event.inputs.roteiros || 'cadastro' }}
+      ROTEIROS: ${{ github.event.inputs.roteiros || 'viral' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -52,8 +52,7 @@ jobs:
           set -e
           git clone --depth 1 --branch videos "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" pubv 2>/dev/null || mkdir -p pubv
           for R in $(echo "$ROTEIROS" | tr ',' ' '); do
-            [ -f "videos-saida/$R/agrosat-tutorial-$R.mp4" ] || continue
-            cp "videos-saida/$R/agrosat-tutorial-$R.mp4" pubv/
+            cp videos-saida/$R/agrosat-*.mp4 pubv/ 2>/dev/null || continue
             mkdir -p "pubv/capas"; cp "videos-saida/$R/tmp/abre.jpg" "pubv/capas/$R.jpg" 2>/dev/null || true
           done
           cd pubv && rm -rf .git

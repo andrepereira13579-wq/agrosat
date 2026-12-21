@@ -106,6 +106,69 @@ def cena(nome, imagens, audio, total):
     return final
 
 
+
+def compor_viral(quadro, texto, saida):
+    img = Image.new('RGB', (W, H), FUNDO)
+    d = ImageDraw.Draw(img)
+    f = fonte(62)
+    linhas = textwrap.wrap(texto, 24)[:3]
+    for i, l in enumerate(linhas):
+        y = 165 + round((i - (len(linhas) - 1) / 2) * 84)
+        bb = d.textbbox((W // 2, y), l, font=f, anchor='mm')
+        d.rounded_rectangle((bb[0] - 22, bb[1] - 14, bb[2] + 22, bb[3] + 14), 16, fill=AMARELO)
+        d.text((W // 2, y), l, font=f, fill=(15, 20, 15), anchor='mm')
+    tela = Image.open(quadro).convert('RGB')
+    top, base = 300, H - 120
+    esc = min((base - top) / tela.height, 1000 / tela.width)
+    tela = tela.resize((round(tela.width * esc), round(tela.height * esc)), Image.LANCZOS)
+    x, y = (W - tela.width) // 2, top + ((base - top) - tela.height) // 2
+    masc = Image.new('L', tela.size, 0); ImageDraw.Draw(masc).rounded_rectangle((0, 0, tela.width, tela.height), 32, fill=255)
+    img.paste(tela, (x, y), masc)
+    lg = logo.copy(); lg.thumbnail((240, 80))
+    img.paste(lg, ((W - lg.width) // 2, H - 100), lg)
+    img.save(saida, quality=92)
+
+
+def cartao_texto(saida, texto, rodape=None):
+    img = Image.new('RGB', (W, H), FUNDO)
+    d = ImageDraw.Draw(img)
+    f = fonte(80)
+    linhas = textwrap.wrap(texto, 18)
+    y0 = H // 2 - len(linhas) * 55
+    for i, l in enumerate(linhas):
+        d.text((W // 2, y0 + i * 110), l, font=f, fill=(255, 255, 255) if i % 2 == 0 else AMARELO, anchor='mm')
+    if rodape:
+        lg = logo.copy(); lg.thumbnail((520, 200))
+        img.paste(lg, ((W - lg.width) // 2, 1380), lg)
+        d.text((W // 2, 1660), rodape, font=fonte(54), fill=VERDE, anchor='mm')
+    img.save(saida, quality=92)
+
+
+if M.get('estilo') == 'viral':
+    cenas = []
+    for i, ps in enumerate(M['passos']):
+        if not ps['quadros']:
+            continue
+        imgs = []
+        for q in ps['quadros']:
+            saida = f"{TMP}/v_{os.path.basename(q['f'])}"
+            compor_viral(f"{PASTA}/{q['f']}", ps['legenda'], saida)
+            imgs.append((saida, q['dur']))
+        cenas.append(cena(f'{i + 1:02d}', imgs, None, sum(d for _, d in imgs)))
+    cartao_texto(f'{TMP}/gancho.jpg', M['gancho'])
+    cartao_texto(f'{TMP}/cta.jpg', M['cta'], '@andre.zootec')
+    ganch = cena('00_gancho', [(f'{TMP}/gancho.jpg', 2.5)], None, 2.5)
+    fim = cena('99_cta', [(f'{TMP}/cta.jpg', 3.5)], None, 3.5)
+    for nome, lista_c in (('telas', cenas), ('completo', [ganch, *cenas, fim])):
+        lista = f'{TMP}/{nome}.txt'
+        with open(lista, 'w') as fh:
+            fh.writelines(f"file '{os.path.abspath(c)}'\n" for c in lista_c)
+        final = f"{PASTA}/agrosat-viral-{nome}.mp4"
+        run(['ffmpeg', '-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', lista, '-c', 'copy', '-movflags', '+faststart', final + '.parcial.mp4'])
+        os.replace(final + '.parcial.mp4', final)
+        print('vídeo:', final, f'{dur(final):.1f} s')
+    sys.exit(0)
+
 cenas = []
 # abertura
 t = f"AgroSat. {M.get('titulo', '')}."

@@ -18,9 +18,11 @@ const ctx = await b.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 2, 
 const p = await ctx.newPage();
 p.on('pageerror', e => console.log('erro na página:', e.message));
 
-async function quadro(dur = 0.4) {
+async function quadro(dur = 0.4, sel) {
   const f = `q/${String(++n).padStart(4, '0')}.jpg`;
-  await p.screenshot({ path: `${DIR}/${f}`, type: 'jpeg', quality: 92 });
+  let clip;
+  if (sel) clip = await p.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return { x: Math.max(0, r.left - 8), y: Math.max(0, r.top - 8), width: Math.min(innerWidth, r.width + 16), height: r.height + 16 }; }, sel);
+  await p.screenshot({ path: `${DIR}/${f}`, type: 'jpeg', quality: 92, ...(clip ? { clip } : {}) });
   passo.quadros.push({ f, dur });
 }
 function novoPasso(fala, legenda) { passo = { fala, legenda: legenda || fala, quadros: [] }; manifesto.passos.push(passo); }
@@ -205,6 +207,34 @@ const ROTEIROS = {
     await destacar('#fmSave'); await quadro(2.5); await limpar();
     await p.evaluate(() => { document.getElementById('farmModal').hidden = true; window.scrollTo(0, 0); });
     await destacar('#farmSelect'); await quadro(2.5); await limpar();
+  },
+
+  // telas para vídeo curto de redes sociais (sem narração; legenda grande; o André grava o começo e o fim)
+  async viral() {
+    manifesto.titulo = 'Crédito rural';
+    manifesto.estilo = 'viral';
+    manifesto.gancho = 'Seu crédito rural pode ser negado em 2027 e você nem sabe';
+    manifesto.cta = 'Mande a localização da sua fazenda no meu WhatsApp';
+    await p.goto(URL_APP, { waitUntil: 'load' }); await p.waitForTimeout(4000);
+    await p.addStyleTag({ content: '#authGate,.authgate,.licaviso,#toast{display:none!important} body.semconta .layout,body.semconta header.top{visibility:visible!important}' });
+    await p.waitForTimeout(1500);
+    novoPasso('', 'Cole a localização da fazenda');
+    await rolarAte('.locbox', 'center'); await destacar('.locbox'); await quadro(0.4); await limpar();
+    await p.click('#locInput2'); const t = '-4.0668, -45.6966'; for (let i = 0; i < t.length; i += 4) { await p.fill('#locInput2', t.slice(0, i + 4)); await quadro(0.06); }
+    await clicar('#locGo2');
+    novoPasso('', 'O app acha o imóvel no CAR');
+    await esperar(() => !!(S.farms.length || !document.getElementById('pickModal').hidden), 90);
+    if (await p.evaluate(() => !document.getElementById('pickModal').hidden)) { await quadro(0.5); await clicar('#pickList .pick'); }
+    await p.waitForTimeout(3500); await p.evaluate(() => window.scrollTo(0, 0)); await quadro(1.6);
+    novoPasso('', 'Checando CAR, embargos e PRODES');
+    for (let i = 0; i < 160; i++) { if (await p.evaluate(() => !!document.getElementById('d-aviso') && !document.getElementById('btnDiag').disabled)) break; if (i % 2 === 0) await quadro(0.15); await p.waitForTimeout(750); }
+    await p.waitForTimeout(800);
+    novoPasso('', 'Verde ✓ · amarelo atenção · vermelho problema');
+    await rolarAte('#diagBox'); await quadro(0.8);
+    for (const k of ['sigef', 'emb', 'prodes']) { await rolarAte('#d-' + k); await quadro(0.35); }
+    novoPasso('', 'Desmatamento depois de 2019? O banco vai ver');
+    await rolarAte('#d-aviso', 'center'); await destacar('#d-aviso'); await quadro(1); await limpar();
+    await quadro(3, '#d-aviso');
   },
 
   async clima() {
