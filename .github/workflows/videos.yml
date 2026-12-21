@@ -7,8 +7,8 @@ on:
   workflow_dispatch:
     inputs:
       roteiros:
-        description: 'Roteiros: situacao, imagens, relatorio, uso, clima'
-        default: 'imagens,relatorio,uso,clima'
+        description: 'Roteiros: cadastro, situacao, imagens, relatorio, uso, clima'
+        default: 'cadastro'
   push:
     branches: [main]
     paths:
@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
-      ROTEIROS: ${{ github.event.inputs.roteiros || 'imagens,relatorio,uso,clima' }}
+      ROTEIROS: ${{ github.event.inputs.roteiros || 'cadastro' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

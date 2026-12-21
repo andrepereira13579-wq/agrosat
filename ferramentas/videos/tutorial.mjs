@@ -168,6 +168,45 @@ const ROTEIROS = {
     await p.evaluate(() => window.scrollBy(0, 380)); await quadro(2.5);
   },
 
+  async cadastro() {
+    manifesto.titulo = 'Cadastrar a fazenda';
+    manifesto.subtitulo = 'Pela localização, pelo código do CAR, tocando no mapa ou por arquivo';
+    await p.goto(URL_APP, { waitUntil: 'load' }); await p.waitForTimeout(4000);
+    await p.addStyleTag({ content: '#authGate,.authgate,.licaviso{display:none!important} body.semconta .layout,body.semconta header.top{visibility:visible!important}' });
+    await p.waitForTimeout(2000);
+    const digitar = async (sel, texto) => { await p.click(sel); for (let i = 0; i < texto.length; i += 3) { await p.fill(sel, texto.slice(0, i + 3)); await quadro(0.08); } };
+    novoPasso('Ao abrir o AgroSat pela primeira vez, ele pede para cadastrar uma fazenda. O jeito mais rápido é pela localização.', 'Tela inicial: cadastre a primeira fazenda');
+    await p.evaluate(() => window.scrollTo(0, 0)); await quadro(2); await rolarAte('#emptyState'); await quadro(1.5);
+    novoPasso('Cole as coordenadas, o link do Google Maps ou a localização que o produtor mandou no WhatsApp. Também dá para usar o GPS do celular, estando na fazenda.', 'Cole a localização (coordenadas, Maps ou WhatsApp)');
+    await rolarAte('.locbox', 'center'); await destacar('.locbox'); await quadro(1.2); await limpar();
+    await digitar('#locInput2', '-4.0668, -45.6966'); await quadro(0.8);
+    novoPasso('Toque em Buscar. O app procura no CAR qual imóvel tem aquele ponto e já usa o perímetro oficial dele.', 'Toque em "Buscar": o app acha o imóvel no CAR');
+    await destacar('#locGo2'); await quadro(1); await clicar('#locGo2');
+    await esperar(() => !!(S.farms.length || !document.getElementById('pickModal').hidden), 90);
+    if (await p.evaluate(() => !document.getElementById('pickModal').hidden)) {
+      novoPasso('Quando mais de um CAR passa pelo ponto, o app mostra a lista para você escolher o imóvel certo.', 'Mais de um CAR no ponto? Escolha o certo');
+      await destacar('#pickList .pick'); await quadro(2.5); await clicar('#pickList .pick');
+    }
+    await p.waitForTimeout(3000);
+    novoPasso('Pronto: a fazenda está cadastrada, com o contorno e a área do CAR. Em seguida o app já busca as imagens e verifica a situação do imóvel.', 'Fazenda cadastrada com o perímetro do CAR');
+    await p.evaluate(() => window.scrollTo(0, 0)); await quadro(2.5);
+    await rolarAte('#farmPanel'); await quadro(2);
+    novoPasso('Também dá para cadastrar pelo botão mais Fazenda, no alto da tela.', 'Ou toque em "+ Fazenda"');
+    await p.evaluate(() => window.scrollTo(0, 0)); await destacar('#btnAddFarm'); await quadro(1.5); await clicar('#btnAddFarm'); await p.waitForTimeout(600);
+    novoPasso('Dê um nome para a fazenda e, se quiser, o nome do cliente.', 'Nome da fazenda e do cliente');
+    await digitar('#fmName', 'Fazenda Boa Vista'); await digitar('#fmOwner', 'João da Silva'); await quadro(0.8);
+    novoPasso('Depois escolha como trazer o contorno. Pelo código do CAR, que vem no recibo do cadastro ambiental.', 'Opção 1: código do CAR');
+    await destacar('#fmMode button[data-m="car"]'); await quadro(1); await limpar(); await destacar('#fmCar'); await quadro(2); await limpar();
+    novoPasso('Tocando no mapa em cima da fazenda: o app acha o CAR daquele ponto.', 'Opção 2: tocar no mapa');
+    await clicar('#fmMode button[data-m="pino"]'); await destacar('#fmMode button[data-m="pino"]'); await quadro(2.5); await limpar();
+    novoPasso('Ou enviando o arquivo do perímetro: KML do Google Earth, KMZ, GeoJSON ou shapefile em zip. Se o arquivo tiver piquetes, eles viram divisões da fazenda.', 'Opção 3: arquivo KML, KMZ, GeoJSON ou SHP');
+    await clicar('#fmMode button[data-m="arq"]'); await destacar('#fmMode button[data-m="arq"]'); await quadro(3); await limpar();
+    novoPasso('Depois é só tocar em Salvar. Cada fazenda fica guardada no app, e você troca entre elas na lista do alto da tela.', 'Toque em "Salvar"');
+    await destacar('#fmSave'); await quadro(2.5); await limpar();
+    await p.evaluate(() => { document.getElementById('farmModal').hidden = true; window.scrollTo(0, 0); });
+    await destacar('#farmSelect'); await quadro(2.5); await limpar();
+  },
+
   async clima() {
     manifesto.titulo = 'Clima da fazenda';
     manifesto.subtitulo = 'Chuva, temperatura, balanço hídrico e previsão';
