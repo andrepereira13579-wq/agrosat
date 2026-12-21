@@ -218,21 +218,21 @@ const ROTEIROS = {
     await p.goto(URL_APP, { waitUntil: 'load' }); await p.waitForTimeout(4000);
     await p.addStyleTag({ content: '#authGate,.authgate,.licaviso,#toast{display:none!important} body.semconta .layout,body.semconta header.top{visibility:visible!important}' });
     await p.waitForTimeout(1500);
-    novoPasso('', 'Cole a localização da fazenda');
+    novoPasso('Cola a localização da fazenda.', 'Cole a localização da fazenda');
     await rolarAte('.locbox', 'center'); await destacar('.locbox'); await quadro(0.4); await limpar();
     await p.click('#locInput2'); const t = '-4.0668, -45.6966'; for (let i = 0; i < t.length; i += 4) { await p.fill('#locInput2', t.slice(0, i + 4)); await quadro(0.06); }
     await clicar('#locGo2');
-    novoPasso('', 'O app acha o imóvel no CAR');
+    novoPasso('O AgroSat acha o imóvel no CAR.', 'O app acha o imóvel no CAR');
     await esperar(() => !!(S.farms.length || !document.getElementById('pickModal').hidden), 90);
     if (await p.evaluate(() => !document.getElementById('pickModal').hidden)) { await quadro(0.5); await clicar('#pickList .pick'); }
     await p.waitForTimeout(3500); await p.evaluate(() => window.scrollTo(0, 0)); await quadro(1.6);
-    novoPasso('', 'Checando CAR, embargos e PRODES');
+    novoPasso('E confere CAR, embargos e desmatamento.', 'Checando CAR, embargos e PRODES');
     for (let i = 0; i < 160; i++) { if (await p.evaluate(() => !!document.getElementById('d-aviso') && !document.getElementById('btnDiag').disabled)) break; if (i % 2 === 0) await quadro(0.15); await p.waitForTimeout(750); }
     await p.waitForTimeout(800);
-    novoPasso('', 'Verde ✓ · amarelo atenção · vermelho problema');
+    novoPasso('Verde está certo. Amarelo, atenção. Vermelho, problema.', 'Verde ✓ · amarelo atenção · vermelho problema');
     await rolarAte('#diagBox'); await quadro(0.8);
     for (const k of ['sigef', 'emb', 'prodes']) { await rolarAte('#d-' + k); await quadro(0.35); }
-    novoPasso('', 'Desmatamento depois de 2019? O banco vai ver');
+    novoPasso('Desmatamento depois de 2019? O banco vai ver. Melhor você ver antes.', 'Desmatamento depois de 2019? O banco vai ver');
     await rolarAte('#d-aviso', 'center'); await destacar('#d-aviso'); await quadro(1); await limpar();
     await quadro(3, '#d-aviso');
   },

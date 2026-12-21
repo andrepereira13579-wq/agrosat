@@ -28,9 +28,9 @@ def dur(arq):
     return float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', arq]).decode().strip())
 
 
-def falar(texto, saida):
+def falar(texto, saida, ritmo='+6%'):
     try:
-        run(['edge-tts', '--voice', VOZ, '--rate=+6%', '--text', texto, '--write-media', saida])
+        run(['edge-tts', '--voice', VOZ, f'--rate={ritmo}', '--text', texto, '--write-media', saida])
         return dur(saida)
     except Exception as e:  # noqa: BLE001
         print('voz falhou:', e)
@@ -154,11 +154,14 @@ if M.get('estilo') == 'viral':
             saida = f"{TMP}/v_{os.path.basename(q['f'])}"
             compor_viral(f"{PASTA}/{q['f']}", ps['legenda'], saida)
             imgs.append((saida, q['dur']))
-        cenas.append(cena(f'{i + 1:02d}', imgs, None, sum(d for _, d in imgs)))
+        a = f'{TMP}/vp{i:02d}.mp3'; da = falar(ps['fala'], a, '+12%') if ps.get('fala') else None
+        cenas.append(cena(f'{i + 1:02d}', imgs, a if da else None, max(sum(d for _, d in imgs), (da or 0) + 0.25)))
     cartao_texto(f'{TMP}/gancho.jpg', M['gancho'])
     cartao_texto(f'{TMP}/cta.jpg', M['cta'], '@andre.zootec')
-    ganch = cena('00_gancho', [(f'{TMP}/gancho.jpg', 2.5)], None, 2.5)
-    fim = cena('99_cta', [(f'{TMP}/cta.jpg', 3.5)], None, 3.5)
+    a = f'{TMP}/vg.mp3'; da = falar(M['gancho'] + '.', a, '+12%')
+    ganch = cena('00_gancho', [(f'{TMP}/gancho.jpg', 2.5)], a if da else None, max(2.5, (da or 0) + 0.3))
+    a = f'{TMP}/vc.mp3'; da = falar(M['cta'] + '. Arroba André ponto Zootec.', a, '+8%')
+    fim = cena('99_cta', [(f'{TMP}/cta.jpg', 3.5)], a if da else None, max(3.5, (da or 0) + 0.6))
     for nome, lista_c in (('telas', cenas), ('completo', [ganch, *cenas, fim])):
         lista = f'{TMP}/{nome}.txt'
         with open(lista, 'w') as fh:
