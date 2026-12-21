@@ -1,0 +1,63 @@
+# Vídeos tutoriais do AgroSat: um robô usa o site publicado numa tela de celular, com dados reais,
+# grava cada passo e monta um vídeo vertical (1080x1920) com narração em português e legendas.
+# Os vídeos ficam no ramo "videos" deste repositório.
+name: Vídeos tutoriais
+
+on:
+  workflow_dispatch:
+    inputs:
+      roteiros:
+        description: 'Roteiros (separados por vírgula): situacao'
+        default: 'situacao'
+  push:
+    branches: [main]
+    paths:
+      - 'ferramentas/videos/**'
+      - '.github/workflows/videos.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: videos
+  cancel-in-progress: true
+
+jobs:
+  gravar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      ROTEIROS: ${{ github.event.inputs.roteiros || 'situacao' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar ferramentas
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core >/dev/null
+          pip install -q "edge-tts>=6.1,<8" pillow==11.0.0
+          npm init -y >/dev/null && npm install --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
+      - name: Gravar e montar
+        run: |
+          cp ferramentas/videos/tutorial.mjs ./tutorial.mjs
+          for R in $(echo "$ROTEIROS" | tr ',' ' '); do
+            node tutorial.mjs "$R"
+            python3 ferramentas/videos/montar.py "videos-saida/$R" logo.webp
+          done
+      - name: Publicar no ramo videos
+        run: |
+          set -e
+          git clone --depth 1 --branch videos "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" pubv 2>/dev/null || mkdir -p pubv
+          for R in $(echo "$ROTEIROS" | tr ',' ' '); do
+            cp "videos-saida/$R/agrosat-tutorial-$R.mp4" pubv/
+            mkdir -p "pubv/capas"; cp "videos-saida/$R/tmp/abre.jpg" "pubv/capas/$R.jpg" 2>/dev/null || true
+          done
+          cd pubv && rm -rf .git
+          git init -q -b videos && git config user.name "agrosat-robo" && git config user.email "agrosat-robo@users.noreply.github.com"
+          git add -A && git commit -q -m "Vídeos tutoriais $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" videos
+          ls -la | tee -a "$GITHUB_STEP_SUMMARY"
