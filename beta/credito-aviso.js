@@ -33,13 +33,13 @@ function avisoCreditoRural(an, mf, hoje) {
   const pos = an.rows.filter(r => (r.tipo === 'incremento' || r.tipo === 'residuo') && r.ano >= CMN_PRODES.primeiroAno);
   let uni = null; for (const r of pos) { try { uni = uni ? turf.union(uni, r.inter) : r.inter; } catch (e) { } }
   const haPos = uni ? turf.area(uni) / 1e4 : 0;
-  const nota = `<p class="hint">Fonte da regra: ${CMN_PRODES.fonte}. O ano PRODES vai de agosto a julho, por isso entram os anos PRODES de ${CMN_PRODES.primeiroAno} em diante. A lista usada pelos bancos é a do MMA (pode diferir em detalhe desta consulta, por exemplo em polígonos pequenos). Se a supressão teve autorização (ASV) ou outra comprovação aceita, o banco pode liberar: leve os documentos. Isto é um alerta preventivo; confirme com o banco.</p>`;
+  const nota = `<p class="hint">Fonte da regra: ${CMN_PRODES.fonte}. O ano PRODES vai de agosto a julho, por isso entram os anos PRODES de ${CMN_PRODES.primeiroAno} em diante. A lista usada pelos bancos é a do MMA (pode diferir em detalhe desta consulta, por exemplo em polígonos pequenos). Se a supressão teve autorização (ASV) ou outra comprovação aceita, o banco pode liberar: leve os documentos. Vale para o crédito rural com recursos controlados e direcionados (por exemplo Pronaf, Pronamp, linhas com juros equalizados, poupança rural e LCA); crédito com recursos livres não entra nesta regra. Isto é um alerta preventivo; confirme com o banco.</p>`;
   if (!pos.length || haPos < 0.01) {
     return { nivel: 'ok', resumo: `Nenhum desmatamento do PRODES depois de 31/07/2019 dentro da área. ${quando}`, detalhes: nota, pos: 0 };
   }
   const anos = {}; pos.forEach(r => { anos[r.ano] = (anos[r.ano] || 0) + r.ha; });
   const vigente = fase && hoje >= fase.data;
-  const resumo = `<b>${pos.length} ocorrência(s) de desmatamento do PRODES depois de 31/07/2019</b> dentro da área, somando ${fmt(haPos, haPos < 10 ? 2 : 1)} ha (anos PRODES ${Object.keys(anos).sort().join(', ')}). ${quando} Sem comprovação de que a supressão foi legal, o crédito rural pode ser negado.`;
+  const resumo = `<b>${pos.length} ocorrência(s) de desmatamento do PRODES depois de 31/07/2019</b> dentro da área, somando ${fmt(haPos, haPos < 10 ? 2 : 1)} ha (anos PRODES ${Object.keys(anos).sort().join(', ')}). ${quando} Sem comprovação de que a supressão foi legal, o crédito rural com recursos controlados ou direcionados (Pronaf, Pronamp, poupança rural, LCA) pode ser negado.`;
   const detalhes = tabela(['Ano PRODES', 'Tipo', 'Área na fazenda', 'Data da imagem'],
     pos.slice().sort((a, b) => a.ano - b.ano).map(r => [r.ano, r.tipo === 'residuo' ? 'Resíduo' : 'Incremento', fmt(r.ha, 2) + ' ha', r.data_imagem ? dBR(r.data_imagem) : '—'])) + nota;
   return { nivel: vigente ? 'grave' : 'alerta', resumo, detalhes, pos: haPos };
