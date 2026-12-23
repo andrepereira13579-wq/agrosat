@@ -735,6 +735,7 @@ async function doSearch() {
   const f = farm(); if (!f) return;
   const from = $('dFrom').value, to = $('dTo').value, cloud = +$('cloudMax').value;
   if (!from || !to || from > to) return toast('Confira as datas.');
+  window.registrarUso && registrarUso('imagens');
   $('btnSearch').disabled = true; busy(true, 'Buscando imagens no catálogo…');
   try {
     const fk = $('fonteImg').value;

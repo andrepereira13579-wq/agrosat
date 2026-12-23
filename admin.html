@@ -286,14 +286,16 @@ label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--mu
 
   async function carregar() {
     try {
-      const [c, p, pg, cfg] = await Promise.all([
+      const [c, p, pg, cfg, uso] = await Promise.all([
         rpc('admin_clientes'),
         sb.from('plans').select('*').order('sort_order'),
         sb.from('payments').select('id, organization_id, license_id, amount, status, method, paid_at, period_start, period_end, notes, organizations(name)').order('paid_at', { ascending: false }).limit(2000),
         sb.from('app_settings').select('*'),
+        rpc('admin_uso').catch(() => null),
       ]);
       if (p.error) throw p.error; if (pg.error) throw pg.error; if (cfg.error) throw cfg.error;
-      D.clientes = c || []; D.planos = p.data; D.pags = pg.data; D.cfg = Object.fromEntries(cfg.data.map(x => [x.key, x.value]));
+      const U = new Map((uso || []).map(u => [u.organization_id, u]));
+      D.clientes = (c || []).map(x => ({ ...x, uso: U.get(x.organization_id) || { semDados: !uso } })); D.planos = p.data; D.pags = pg.data; D.cfg = Object.fromEntries(cfg.data.map(x => [x.key, x.value]));
     } catch (e) { toast(erroTxt(e), true); }
   }
 
@@ -354,14 +356,37 @@ label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--mu
     const pintar = () => {
       const q = $('busca').value.trim().toLowerCase(), f = $('fsit').value;
       const L = D.clientes.filter(c => (!f || c.situacao === f) && (!q || (c.cliente + ' ' + c.email + ' ' + (c.dono || '')).toLowerCase().includes(q)));
-      $('tcl').innerHTML = `<tr><th>Cliente</th><th class="hide-m">Plano</th><th>Situação</th><th>Vence</th><th class="hide-m">Uso</th><th class="hide-m num">Pago</th></tr>` +
+      $('tcl').innerHTML = `<tr><th>Cliente</th><th class="hide-m">Plano</th><th>Situação</th><th>Vence</th><th>Último acesso</th><th class="hide-m">Acessos e consultas</th><th class="hide-m">Uso</th><th class="hide-m num">Pago</th></tr>` +
         (L.map(c => `<tr class="cl" data-o="${c.organization_id}"><td class="cli"><b>${esc(c.cliente)}</b><span>${esc(c.dono || c.email)}${c.dono ? '' : ' · <em>ainda sem conta</em>'}</span><span class="so-m">${esc(c.plano_nome || 'sem plano')}</span></td>
           <td class="hide-m">${esc(c.plano_nome || '—')}</td><td>${st(c.situacao)}</td><td class="num">${c.vence ? dt(c.vence) + '<br>' + prazo(c.vence) : '<span class="mut">sem vencimento</span>'}</td>
+          <td style="white-space:nowrap">${ultAcesso(c.uso)}</td>
+          <td class="hide-m"><div class="uso"><span>${nInt(c.uso.acessos)} acesso(s)</span><span>${nInt(c.uso.consultas)} consulta(s)</span></div></td>
           <td class="hide-m"><div class="uso"><span>${c.fazendas} / ${c.limite_fazendas ?? '∞'} propriedades</span><span>${c.usuarios} / ${c.limite_usuarios ?? '∞'} usuários</span></div></td>
-          <td class="hide-m num">${brl(c.total_pago)}</td></tr>`).join('') || `<tr><td colspan="6" class="vazio">${q || f ? 'Nenhum cliente encontrado com esse filtro.' : 'Nenhum cliente ainda. Use “+ Novo cliente” para cadastrar o primeiro.'}</td></tr>`);
+          <td class="hide-m num">${brl(c.total_pago)}</td></tr>`).join('') || `<tr><td colspan="8" class="vazio">${q || f ? 'Nenhum cliente encontrado com esse filtro.' : 'Nenhum cliente ainda. Use “+ Novo cliente” para cadastrar o primeiro.'}</td></tr>`);
       ligarLinhas();
     };
     $('busca').oninput = pintar; $('fsit').onchange = pintar; $('novo').onclick = novoCliente; pintar();
+  }
+  // ---- uso do app por cliente (função admin_uso do banco)
+  const nInt = v => v == null ? '—' : (+v).toLocaleString('pt-BR');
+  const TIPO_USO = { imagens: 'Imagens de satélite', historico: 'Histórico de NDVI', comparacao: 'Comparar datas', situacao: 'Situação da fazenda', relatorio_completo: 'Relatório completo', resumo: 'Resumo', clima: 'Clima',
+    uso_solo: 'Uso do solo', cobertura: 'Cobertura', tendencia: 'Tendência do vigor', declividade: 'Declividade', lotacao: 'Lotação', entorno: 'Entorno', memorial: 'Memorial', relevo_3d: 'Relevo 3D' };
+  function ultAcesso(u) {
+    if (u.semDados) return '<span class="mut">—</span>';
+    if (!u.ultimo_acesso) return '<span class="mut">nunca entrou</span>';
+    const dia = d => Math.floor((d.getTime() - d.getTimezoneOffset() * 6e4) / 864e5), n = dia(new Date()) - dia(new Date(u.ultimo_acesso));
+    return `${dth(u.ultimo_acesso)}<br><span class="mut small">${n <= 0 ? 'hoje' : n === 1 ? 'ontem' : `há ${n} dias`}</span>`;
+  }
+  function cartaoUso(u) {
+    const T = Object.entries(u.por_tipo || {}).sort((a, b) => b[1] - a[1]);
+    return `<div class="card"><h3>Uso do app</h3>
+      <div class="resumo" style="margin-top:12px">
+        <div><small>Último acesso</small>${ultAcesso(u)}</div>
+        <div><small>Acessos</small><b>${nInt(u.acessos)}</b></div>
+        <div><small>Consultas</small><b>${nInt(u.consultas)}</b><br><span class="mut small">${nInt(u.consultas_30d)} nos últimos 30 dias</span></div>
+      </div>
+      ${T.length ? `<div class="tw" style="margin-top:12px"><table><tr><th>Consulta</th><th class="num">Vezes</th></tr>${T.map(([k, n]) => `<tr><td>${esc(TIPO_USO[k] || k)}</td><td class="num">${nInt(n)}</td></tr>`).join('')}</table></div>` : ''}
+      <p class="nota">Acessos e consultas são contados desde 23/12/2026. Reabrir o app em menos de 30 minutos conta como o mesmo acesso.</p></div>`;
   }
   function ligarLinhas() { document.querySelectorAll('tr.cl').forEach(tr => tr.onclick = () => detalhe(tr.dataset.o)); }
 
@@ -421,6 +446,7 @@ label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--mu
       </div>
       ${c.notas ? `<p class="nota">Obs.: ${esc(c.notas)}</p>` : ''}
       <div style="height:14px"></div>
+      ${cartaoUso(c.uso)}
       ${c.license_id ? `
       <div class="card"><h3>Renovar ou registrar pagamento</h3>
         <div class="grid2">
