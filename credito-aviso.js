@@ -35,6 +35,7 @@ function avisoCreditoRural(an, mf, hoje) {
   const haPos = uni ? turf.area(uni) / 1e4 : 0;
   const nota = `<p class="hint">Fonte da regra: ${CMN_PRODES.fonte}. O ano PRODES vai de agosto a julho, por isso entram os anos PRODES de ${CMN_PRODES.primeiroAno} em diante. A lista usada pelos bancos é a do MMA (pode diferir em detalhe desta consulta, por exemplo em polígonos pequenos). Se a supressão teve autorização (ASV) ou outra comprovação aceita, o banco pode liberar: leve os documentos. Vale para o crédito rural com recursos controlados e direcionados (por exemplo Pronaf, Pronamp, linhas com juros equalizados, poupança rural e LCA); crédito com recursos livres não entra nesta regra. Isto é um alerta preventivo; confirme com o banco.</p>`;
   if (!pos.length || haPos < 0.01) {
+    if (an.semCobertura) return { nivel: 'erro', resumo: `Não dá para avaliar o aviso de crédito aqui: ${prodesSemCoberturaTxt(an.semCobertura)} ${quando}`, detalhes: nota };
     return { nivel: 'ok', resumo: `Nenhum desmatamento do PRODES depois de 31/07/2019 dentro da área. ${quando}`, detalhes: nota, pos: 0 };
   }
   const anos = {}; pos.forEach(r => { anos[r.ano] = (anos[r.ano] || 0) + r.ha; });
