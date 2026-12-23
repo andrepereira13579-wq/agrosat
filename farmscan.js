@@ -159,6 +159,8 @@ function classeFundiaria(mf) {
       const graves = rows.filter(r => deterGrave(r.cls) && r.data >= '2019-07-31');
       const nivel = graves.length ? 'grave' : rows.length ? 'alerta' : 'ok';
       A.deter = { rows, nivel, resumo: rows.length ? `${rows.length} alerta(s) do DETER dentro do imóvel, somando ${ha(rows.reduce((s, r) => s + r.oh, 0))}${graves.length ? `; <b>${graves.length} de desmatamento/mineração a partir de 31/07/2019</b>` : ''}.` : 'Nenhum alerta do DETER dentro do imóvel.' };
+      const cobD = R.prodes && R.prodes._prodes && R.prodes._prodes.cobertura;
+      if (cobD && !cobD.ok && !A.deter.rows.length) { A.deter.nivel = 'erro'; A.deter.resumo = `<b>Alertas DETER não verificados nesta área.</b> O AgroSat consulta o DETER só na Amazônia e no Cerrado${cobD.bioma ? `; esta área fica no bioma ${cobD.bioma}` : ''}.`; }
       if (R.deter._reserva) A.deter.resumo += ` <i>(${esc(R.deter._reserva)})</i>`;
     } else A.deter = { rows: [], nivel: 'erro', resumo: 'Não consegui consultar o DETER agora: ' + esc(D.E.deter || '') };
     // Áreas queimadas
@@ -198,7 +200,7 @@ function classeFundiaria(mf) {
     // Pastagem: idade e vigor
     if (R.idade) A.idade = R.idade;
     // MapBiomas fora do ar: idade de ABERTURA pelo PRODES (alternativa menos precisa, sempre identificada)
-    if (!(A.idade && A.idade.ha > 0) && R.prodes) { try { A.idadeAb = idadeAberturaDe(F, R.prodes); } catch (e) { console.warn('idade de abertura', e.message); } }
+    if (!(A.idade && A.idade.ha > 0) && R.prodes && !(A.prodes && A.prodes.prodes && A.prodes.prodes.semCobertura)) { try { A.idadeAb = idadeAberturaDe(F, R.prodes); } catch (e) { console.warn('idade de abertura', e.message); } }
     if (R.cena && R.uso) { try { A.vigor = vigorPastagem(R.cena, R.uso); } catch (e) { console.warn('vigor', e); } }
     {
       const partes = []; let nivel = 'info';

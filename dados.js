@@ -574,6 +574,8 @@ const RENDER = {
       return { nivel: 'erro', indisponivel: true, resumo: '<b>Não consultado – indisponibilidade do serviço.</b> O TerraBrasilis (INPE) não respondeu ao PRODES depois de várias tentativas; as demais análises não são afetadas. Gere o relatório de novo mais tarde.', detalhes: sit + copiaTxt() };
     }
     const an = prodesAnalise(F, feats, info);
+    const semCob = info.cobertura && !info.cobertura.ok ? info.cobertura : null;
+    if (semCob) an.semCobertura = semCob;
     const cor = { incremento: '#ff9800', residuo: '#c77800', acumulado: '#8d6e63' };
     an.rows.forEach(r => camada([r.ft], { color: cor[r.tipo], weight: 1, fillColor: cor[r.tipo], fillOpacity: .45 }, ft => `<b>PRODES ${esc(r.bioma)}</b><br>${r.tipo === 'acumulado' ? 'acumulado até ' + r.ano : r.tipo === 'residuo' ? 'resíduo ' + r.ano : 'incremento ' + r.ano}${r.data_imagem ? '<br>imagem de ' + dBR(r.data_imagem) : ''}<br>${ha(r.ha)} na área`));
     const parcial = info.situacao === 'parcial' ? ' <i>(consulta parcial: parte das camadas do INPE não respondeu; veja abaixo)</i>' : '';
@@ -589,6 +591,7 @@ const RENDER = {
       if (an.novo.ano) resumo += an.novo.ha > 0 ? ` <b>Incremento novo (PRODES ${an.novo.ano}, o mais recente publicado): ${ha(an.novo.ha)}.</b>` : ` Nenhum incremento no ano mais recente publicado (${an.novo.ano}).`;
       resumo += parcial;
     }
+    if (semCob) { nivel = an.rows.length && nivel !== 'ok' ? nivel : 'erro'; resumo = prodesSemCoberturaTxt(semCob) + (an.rows.length ? ' Registro parcial encontrado: ' + resumo : ''); }
     const nomeT = { incremento: 'Incremento anual', residuo: 'Resíduo', acumulado: 'Acumulado' };
     const linhas = an.rows.slice().sort((a, b) => (b.ano || 0) - (a.ano || 0)).map(r => [esc(nomeT[r.tipo] + (r.novo ? ' (novo)' : '')), r.tipo === 'acumulado' ? 'até ' + r.ano : (Number.isNaN(r.ano) ? '—' : r.ano), esc(r.bioma), ha(r.ha), fmt(r.pct, 2) + '%', r.data_imagem ? dBR(r.data_imagem) : '—']);
     const anos = Object.keys(an.incremento.porAno).sort();
