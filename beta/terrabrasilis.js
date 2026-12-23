@@ -153,14 +153,30 @@ async function prodesNaArea(b, uf) {
   const metas = {};
   const tarefas = [];
   for (const B of PRODES_BIOMAS) {
-    metas[B.k] = prodesMeta(B);
+    metas[B.k] = Promise.race([prodesMeta(B), new Promise(r => setTimeout(() => r({ ultimoAno: null, publicado: null, erro: 'o INPE demorou para responder' }), 15000))]);
     for (const [tipo, T] of Object.entries(PRODES_TIPOS)) tarefas.push({ B, tipo, camada: T.camada(B) });
   }
   const camadas = await Promise.all(tarefas.map(async ({ B, tipo, camada }) => {
     const info = { bioma: B.nome, biomaK: B.k, tipo, camada: `${B.ws}:${camada}`, fonte: `INPE / TerraBrasilis — ${B.ws}:${camada}`, consultado_em: agora };
     const chave = TB_CACHE.chave(B.ws, camada, b);
+    const usarBase = async motivo => {
+      const bs = await daBase(), T = bs._baseT || {};
+      const fs = bs.filter(f => f.properties._tipo === tipo && f.properties._bioma === B.nome).map(f => ({ type: 'Feature', geometry: f.geometry, properties: { ...f.properties } }));
+      const pubs = fs.map(f => pubData(f.properties.pub_date)).filter(Boolean).sort();
+      return Object.assign(info, { situacao: 'base', origem: 'base própria do AgroSat', erro_ao_vivo: motivo, features: fs, total: fs.length, truncado: false, tentativas: [],
+        publicado: pubs[pubs.length - 1] || null, base_copiada: T.baixado || null });
+    };
     try {
-      const r = await tbCamada(B.ws, camada, b, { campos: PRODES_CAMPOS, ordem: 'uuid' });
+      const pv = tbCamada(B.ws, camada, b, { campos: PRODES_CAMPOS, ordem: 'uuid' }); pv.catch(() => { });
+      // INPE lento: depois de alguns segundos usa a cópia diária (incremento e resíduo) e o relatório segue
+      if (tipo !== 'acumulado' && typeof CORRIDA_MS !== 'undefined') {
+        const t = await Promise.race([pv.then(() => 'vivo', () => 'erro'), new Promise(r => setTimeout(() => r('tempo'), CORRIDA_MS + 1000))]);
+        if (t === 'tempo') { try { return await usarBase('o INPE demorou para responder'); } catch (e2) { console.warn('PRODES na base própria:', e2.message); } }
+      }
+      // desmatamento antigo (acumulado) não está na cópia: espera no máximo 15 s; depois usa a última consulta salva, se houver
+      const r = tipo === 'acumulado' && typeof CORRIDA_MS !== 'undefined'
+        ? await Promise.race([pv, new Promise((_, rej) => setTimeout(() => rej(new Error('o INPE demorou mais de 15 s')), 15000))])
+        : await pv;
       r.features.forEach(f => { f.properties._tipo = tipo; f.properties._bioma = B.nome; f.properties._fonte = B.nome; });
       const pubs = r.features.map(f => pubData(f.properties.pub_date)).filter(Boolean).sort();
       Object.assign(info, { situacao: 'ao_vivo', origem: 'consulta ao vivo', features: r.features, total: r.total, truncado: r.truncado, tentativas: r.tentativas, publicado: pubs[pubs.length - 1] || null });
@@ -183,7 +199,7 @@ async function prodesNaArea(b, uf) {
     return info;
   }));
   const meta = {};
-  for (const B of PRODES_BIOMAS) meta[B.k] = await metas[B.k];
+  for (const B of PRODES_BIOMAS) meta[B.k] = await metas[B.k];   // no máximo 15 s (ver acima)
   const inc = camadas.filter(c => c.tipo === 'incremento');
   const incOk = inc.filter(c => c.situacao === 'ao_vivo' || c.situacao === 'base');
   const situacao = !incOk.length ? 'indisponivel' : camadas.some(c => c.situacao !== 'ao_vivo') ? 'parcial' : 'ok';
