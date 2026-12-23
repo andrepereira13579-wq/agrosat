@@ -172,13 +172,24 @@ const BASEP = {
     return out;
   },
   // texto do aviso: de quando é a cópia
-  aviso(fs, orgao) {
+  aviso(fs, orgao, motivo) {
     const T = fs._baseT || {}, dt = d => d ? new Date(d.length === 10 ? d + 'T12:00:00' : d).toLocaleDateString('pt-BR') : null;
     const quando = [T.carga && `carga do órgão de ${dt(T.carga)}`, T.baixado && `copiada em ${dt(T.baixado)}`].filter(Boolean).join(', ');
-    fs._reserva = `${orgao} fora do ar; usei a base própria do AgroSat${quando ? ` (${quando})` : ''}. O que mudou depois disso pode não aparecer.`;
+    const porque = motivo === 'demorou' ? `${orgao.replace(/ está$/, '')} demorou para responder` : `${orgao} fora do ar`;
+    fs._reserva = `${porque}; usei a base própria do AgroSat${quando ? ` (${quando})` : ''}. O que mudou depois disso pode não aparecer.`;
     return fs;
   },
 };
+// Corrida: espera o órgão do governo até 'ms'. Se ele responder, usa o dado ao vivo. Se demorar, usa a base própria
+// (cópia diária) e o relatório segue rápido; se a base também falhar, continua esperando o órgão.
+// Se o órgão der erro antes do tempo, o erro sobe e cada consulta segue com as reservas de sempre.
+const CORRIDA_MS = 7000;
+async function corridaBase(vivo, base, ms = CORRIDA_MS) {
+  const pv = vivo(); pv.catch(() => { });
+  const t = await Promise.race([pv.then(() => 'vivo', () => 'erro'), new Promise(r => setTimeout(() => r('tempo'), ms))]);
+  if (t !== 'tempo') return pv;
+  try { return await base(); } catch (e) { console.warn('base própria na corrida:', e.message); return pv; }
+}
 // O número do CAR traz o código IBGE do município (MA-2111805-…): o índice do município diz em que blocos ele está
 async function carNaBasePorCodigo(cod, uf) {
   const mun = (cod.match(/^[A-Z]{2}-(\d{7})-/) || [])[1]; if (!mun) return null;
@@ -213,7 +224,7 @@ function carIbamaFormato(fs) {
   return out;
 }
 async function carNaArea(b, uf) {
-  try { return (await getGeo(carWFS(uf, `&bbox=${bboxStr(b)}`))).features; }
+  try { return await corridaBase(async () => (await getGeo(carWFS(uf, `&bbox=${bboxStr(b)}`))).features, async () => BASEP.aviso(await BASEP.naArea(uf, 'car', b), 'O SICAR', 'demorou')); }
   catch (e) {
     console.warn('SICAR falhou:', e.message);
     try { return BASEP.aviso(await BASEP.naArea(uf, 'car', b), 'SICAR'); } catch (e1) { console.warn('base própria (CAR):', e1.message); }
@@ -253,7 +264,7 @@ async function arcgisNaArea(servico, b) {
 }
 // SIGEF: base nacional (Infra S.A.) e, se falhar, Acervo Fundiário do INCRA por estado (via ponte)
 async function sigefNaArea(b, uf) {
-  try { const fs = await arcgisNaArea(ARC_SIGEF, b); fs.forEach(f => f.properties._tema = 'SIGEF'); return fs; }
+  try { return await corridaBase(async () => { const fs = await arcgisNaArea(ARC_SIGEF, b); fs.forEach(f => f.properties._tema = 'SIGEF'); return fs; }, async () => BASEP.aviso(await BASEP.naArea(uf, 'sigef', b), 'O SIGEF (Infra S.A.)', 'demorou')); }
   catch (e) { console.warn('SIGEF Infra S.A. falhou:', e.message); }
   try { return BASEP.aviso(await BASEP.naArea(uf, 'sigef', b), 'SIGEF (Infra S.A.)'); } catch (e1) { console.warn('base própria (SIGEF):', e1.message); }
   const out = [];
@@ -269,7 +280,7 @@ async function sigefNaArea(b, uf) {
 // Embargos IBAMA: PAMGIA (cópia oficial do SISCOM, atualizada 2x ao dia) e, se falhar, SISCOM
 async function embargosNaArea(b, uf) {
   let erroPamgia;
-  try { return await arcgisNaArea(ARC_EMBARGO, b); }
+  try { return uf ? await corridaBase(() => arcgisNaArea(ARC_EMBARGO, b), async () => BASEP.aviso(await BASEP.naArea(uf, 'emb', b), 'O IBAMA (PAMGIA)', 'demorou')) : await arcgisNaArea(ARC_EMBARGO, b); }
   catch (e) { erroPamgia = e; console.warn('PAMGIA falhou:', e.message); }
   if (uf) try { return BASEP.aviso(await BASEP.naArea(uf, 'emb', b), 'Embargos do IBAMA (PAMGIA)'); } catch (e1) { console.warn('base própria (embargos):', e1.message); }
   if (!CONF.proxy) throw new Error('o servidor do IBAMA (PAMGIA) não respondeu: ' + erroPamgia.message);

@@ -50,14 +50,22 @@ function percentualRL(legal, bioma, nativaDom) {
 
 // ---------- DETER (alertas do INPE, Amazônia e Cerrado) ----------
 async function deterNaArea(b, uf) {
-  const out = []; let erro = null, ok = 0;
-  for (const [ws, camada, nome] of [['deter-amz', 'deter_amz', 'Amazônia'], ['deter-cerrado-nb', 'deter_cerrado', 'Cerrado']]) {
-    try {
-      const fc = await tbCamada(ws, camada, b, { pagina: 1000, maxPaginas: 1 });   // terrabrasilis.js: tentativas com espera crescente
-      fc.features.forEach(f => f.properties._fonte = nome); out.push(...fc.features); ok++;
-    } catch (e) { erro = e; }
-  }
-  if (!ok) {
+  const vivo = async () => {
+    const out = []; let erro = null, ok = 0;
+    await Promise.all([['deter-amz', 'deter_amz', 'Amazônia'], ['deter-cerrado-nb', 'deter_cerrado', 'Cerrado']].map(async ([ws, camada, nome]) => {
+      try {
+        const fc = await tbCamada(ws, camada, b, { pagina: 1000, maxPaginas: 1 });   // terrabrasilis.js: tentativas com espera crescente
+        fc.features.forEach(f => f.properties._fonte = nome); out.push(...fc.features); ok++;
+      } catch (e) { erro = e; }
+    }));
+    if (!ok) throw erro || new Error('DETER não respondeu');
+    return out;
+  };
+  let out, erro = null;
+  try { out = await corridaBase(vivo, async () => BASEP.aviso(await BASEP.naArea(uf || 'MA', 'deter', b), 'O DETER (INPE) está', 'demorou')); }
+  catch (e) { erro = e; }
+  if (out && out._reserva) return out;
+  if (!out) {
     // INPE fora do ar: cópia diária da base própria do AgroSat, com aviso de quando é
     try { const fs = await BASEP.naArea(uf || 'MA', 'deter', b); return BASEP.aviso(fs, 'O DETER (INPE) está'); }
     catch (e2) { console.warn('DETER na base própria:', e2.message); throw erro || new Error('DETER não respondeu'); }
