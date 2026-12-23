@@ -132,7 +132,8 @@ function classeFundiaria(mf) {
     const tit = { car: 'CAR e sobreposições', sigef: 'SIGEF / INCRA', emb: 'Embargos IBAMA', prodes: 'Desmatamento PRODES', prot: 'Áreas protegidas e territórios', fogo: `Focos de queimada (${CONF.diasFocos} dias)`, credito: 'Crédito rural (Sicor / Banco Central)' };
     for (const k of ['car', 'sigef', 'emb', 'prodes', 'prot', 'fogo', 'credito']) {
       if (R[k] === undefined) { A[k] = { nivel: 'erro', resumo: 'Não consegui consultar agora: ' + esc(D.E[k] || ''), detalhes: '' }; continue; }
-      try { A[k] = RENDER[k](R[k], F, f); } catch (e) { A[k] = { nivel: 'erro', resumo: 'Erro ao analisar: ' + esc(e.message), detalhes: '' }; }
+      DL.atual = k;
+      try { A[k] = RENDER[k](R[k], F, f); } catch (e) { A[k] = { nivel: 'erro', resumo: 'Erro ao analisar: ' + esc(e.message), detalhes: '' }; } finally { DL.atual = null; }
       S.diag.itens[k] = { titulo: tit[k], ...A[k] };
     }
     // CAR do imóvel
