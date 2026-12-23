@@ -26,6 +26,7 @@ Só biblioteca padrão do Python. Uso:
   BASE_UFS=MA BASE_TEMAS=emb python3 ferramentas/base_propria.py
 """
 import json, math, os, re, sys, time, urllib.parse, urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 UA = 'Mozilla/5.0 (X11; Linux x86_64) AgroSat-base/1.0'
@@ -220,7 +221,7 @@ def arredonda(c):
     return [arredonda(v) for v in c] if isinstance(c[0], list) else [round(c[0], 6), round(c[1], 6)]
 
 
-def baixar_tb(uf, tk, pagina=500):
+def baixar_tb(uf, tk, pagina=1500):
     """PRODES/DETER do TerraBrasilis (WFS), paginado. O GeoServer do INPE dá 502 em ~50% das chamadas: baixar_json
     repete com espera e, se preciso, passa pelo servidor-ponte."""
     bb = UF_BBOX[uf]
@@ -246,22 +247,35 @@ def baixar_tb(uf, tk, pagina=500):
         base = (f'{TB_GEO}/{ws}/ows?service=WFS&version=1.0.0&request=GetFeature&typeName={ws}:{camada}'
                 f'&outputFormat=application/json&srsName=EPSG:4326')
         if tk == 'prodes':
-            # paginado em ordem de uuid (o mesmo jeito que o app consulta), só de 2008 em diante
-            filtro = urllib.parse.quote(f'year>=2008 AND BBOX(geom,{bb[0]},{bb[1]},{bb[2]},{bb[3]})')
-            i = 0
-            while True:
+            # Quadros do mapa, sem startIndex: com paginação, o INPE relê tudo o que já entregou a cada página e a
+            # carga passava de 4 h. Quadro cheio (ou resposta cortada) é dividido em 4; polígono repetido sai pelo uuid.
+            def quadro(x0, y0, x1, y1):
+                f = urllib.parse.quote(f'year>=2008 AND BBOX(geom,{x0},{y0},{x1},{y1})')
+                pode_dividir = x1 - x0 > 0.02
                 try:
-                    fs = baixar_json(f'{base}&maxFeatures={pagina}&startIndex={i}&sortBy=uuid&CQL_FILTER={filtro}', tentativas=6).get('features') or []
+                    fs = baixar_json(f'{base}&maxFeatures={pagina}&CQL_FILTER={f}', tentativas=4 if pode_dividir else 8).get('features') or []
+                    if len(fs) < pagina:
+                        return fs
+                    if not pode_dividir:
+                        raise RuntimeError(f'quadro {x0},{y0} com {pagina} polígonos ou mais mesmo no menor tamanho')
                 except RuntimeError:
-                    if pagina > 100:   # resposta cortada no meio (JSON incompleto): pede páginas menores
-                        pagina //= 2
-                        print(f'  diminuindo a página para {pagina}', flush=True)
-                        continue
-                    raise
-                guardar(fs)
-                i += len(fs)
-                if len(fs) < pagina:
-                    break
+                    if not pode_dividir:
+                        raise
+                xm, ym = round((x0 + x1) / 2, 6), round((y0 + y1) / 2, 6)
+                return [f for q in ((x0, y0, xm, ym), (xm, y0, x1, ym), (x0, ym, xm, y1), (xm, ym, x1, y1)) for f in quadro(*q)]
+
+            passo, quadros, y = 0.5, [], bb[1]
+            while y < bb[3]:
+                x = bb[0]
+                while x < bb[2]:
+                    quadros.append((round(x, 6), round(y, 6), round(min(x + passo, bb[2]), 6), round(min(y + passo, bb[3]), 6)))
+                    x += passo
+                y += passo
+            with ThreadPoolExecutor(max_workers=4) as ex:   # poucas ao mesmo tempo, para não pesar no INPE
+                for n, fs in enumerate(ex.map(lambda q: quadro(*q), quadros), 1):   # se um quadro falhar, o tema inteiro falha
+                    guardar(fs)
+                    if n % 50 == 0:
+                        print(f'  {camada}: {n}/{len(quadros)} quadros, {n_cam} feições', flush=True)
         else:
             # DETER: quadros de 1° com limite alto (sem depender de campo de ordenação)
             x = math.floor(bb[0])
