@@ -697,7 +697,7 @@ function telaDeToque() {
 }
 function abrirJanela(titulo) {
   let w = null;
-  if (telaDeToque()) return null;
+  return null;   // relatórios sempre abrem dentro do app (celular e computador), sem aba nova
   try { w = window.open('', '_blank'); } catch (e) { w = null; }
   if (w) { try { w.document.write(`<!DOCTYPE html><meta name="viewport" content="width=device-width"><title>${titulo}</title><p style="font:16px system-ui;padding:24px">Gerando ${titulo.toLowerCase()}…</p>`); } catch (e) { } }
   return w;
