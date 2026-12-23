@@ -9,7 +9,7 @@ name: Base própria (CAR, SIGEF, embargos, PRODES, DETER)
 
 on:
   schedule:
-    - cron: '23 6 * * *'          # todo dia, 03:23 em Brasília
+    - cron: '0 4 * * *'           # todo dia, 01:00 em Brasília (o GitHub pode atrasar algumas horas)
   workflow_dispatch:
     inputs:
       ufs:
@@ -32,42 +32,102 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  gerar:
+  # cada base baixa em paralelo (antes, uma depois da outra passava de 4 h e as últimas não chegavam a rodar)
+  baixar:
     runs-on: ubuntu-latest
-    timeout-minutes: 330
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        tema: [car, sigef, emb, prodes, deter]
     env:
-      TEM_R2: ${{ secrets.R2_ACCESS_KEY_ID != '' && secrets.R2_SECRET_ACCESS_KEY != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
       BASE_UFS: ${{ github.event.inputs.ufs || 'MA' }}
-      BASE_TEMAS: ${{ github.event.inputs.temas || 'car,sigef,emb,prodes,deter' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Pegar a cópia publicada (para comparar e manter o que falhar hoje)
+      - name: Pegar o resumo publicado (para comparar)
         run: |
-          git clone --depth 1 --branch base-propria "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" pub 2>/dev/null || { mkdir -p pub; echo "(primeira carga)"; }
-      - name: Baixar das bases do governo e montar os blocos
-        timeout-minutes: 270
+          git clone --depth 1 --filter=blob:none --sparse --branch base-propria "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" pub 2>/dev/null && (cd pub && git sparse-checkout set --no-cone '/*/meta.json') || mkdir -p pub
+      - name: Baixar ${{ matrix.tema }}
+        if: contains(format(',{0},', github.event.inputs.temas || 'car,sigef,emb,prodes,deter'), format(',{0},', matrix.tema))
+        timeout-minutes: 280
         continue-on-error: true
         env:
+          BASE_TEMAS: ${{ matrix.tema }}
           BASE_SAIDA: saida_base
           BASE_ANTERIOR: file://${{ github.workspace }}/pub/{UF}/meta.json
         run: python3 ferramentas/base_propria.py
-      - name: Publicar no ramo base-propria
+      - name: Guardar o resultado
         if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: base-${{ matrix.tema }}
+          path: saida_base/
+          retention-days: 2
+          if-no-files-found: ignore
+
+  publicar:
+    needs: baixar
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TEM_R2: ${{ secrets.R2_ACCESS_KEY_ID != '' && secrets.R2_SECRET_ACCESS_KEY != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+      BASE_UFS: ${{ github.event.inputs.ufs || 'MA' }}
+    steps:
+      - name: Pegar a cópia publicada
+        run: |
+          git clone --depth 1 --branch base-propria "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" pub 2>/dev/null || mkdir -p pub
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: base-*
+          path: novas
+      - name: Juntar o que atualizou hoje e publicar
         run: |
           set -e
-          for UF in $(echo "$BASE_UFS" | tr ',' ' '); do
-            [ -f "saida_base/$UF/meta.json" ] || continue
-            mkdir -p "pub/$UF"
-            for T in $(cat "saida_base/$UF/atualizados.txt" 2>/dev/null); do
-              rm -rf "pub/$UF/$T"; cp -r "saida_base/$UF/$T" "pub/$UF/$T"
-            done
-            cp "saida_base/$UF/meta.json" "pub/$UF/meta.json"
-            echo "### $UF" >> "$GITHUB_STEP_SUMMARY"
-            python3 -c "import json,sys;m=json.load(open(sys.argv[1]));[print(f'- {k}: {v.get(\"n\")} feições, {len(v.get(\"blocos\",[]))} blocos, baixado {v.get(\"baixado\")}' + (f' — ÚLTIMA FALHA: {v[\"ultima_falha\"]}' if v.get('ultima_falha') else '')) for k,v in m['temas'].items()]" "saida_base/$UF/meta.json" >> "$GITHUB_STEP_SUMMARY"
-          done
+          python3 - <<'PY'
+          import json, os, shutil, glob
+          ufs = os.environ['BASE_UFS'].split(',')
+          resumo = []
+          for uf in ufs:
+              uf = uf.strip().upper()
+              mp = f'pub/{uf}/meta.json'
+              meta = json.load(open(mp, encoding='utf-8')) if os.path.exists(mp) else {'uf': uf, 'temas': {}}
+              meta.setdefault('temas', {})
+              mudou = False
+              for d in sorted(glob.glob(f'novas/base-*/{uf}')):
+                  tema = d.split('/')[1][5:]
+                  mn = f'{d}/meta.json'
+                  if not os.path.exists(mn):
+                      continue
+                  nova = json.load(open(mn, encoding='utf-8'))
+                  atual = open(f'{d}/atualizados.txt').read().split() if os.path.exists(f'{d}/atualizados.txt') else []
+                  info = (nova.get('temas') or {}).get(tema)
+                  if tema in atual and info:
+                      shutil.rmtree(f'pub/{uf}/{tema}', ignore_errors=True)
+                      shutil.copytree(f'{d}/{tema}', f'pub/{uf}/{tema}')
+                      meta['temas'][tema] = info
+                      for k in ('tile', 'versao'):
+                          if k in nova: meta[k] = nova[k]
+                      resumo.append(f'- {uf} {tema}: atualizado, {info.get("n")} feições')
+                      mudou = True
+                  elif info and info.get('ultima_falha'):
+                      if tema in meta['temas']:
+                          meta['temas'][tema]['ultima_falha'] = info['ultima_falha']
+                      resumo.append(f'- {uf} {tema}: FALHOU, mantida a cópia anterior ({info["ultima_falha"][:160]})')
+                      mudou = True
+              for tema in ('car', 'sigef', 'emb', 'prodes', 'deter'):
+                  if not any(r.startswith(f'- {uf} {tema}:') for r in resumo):
+                      resumo.append(f'- {uf} {tema}: não terminou hoje, mantida a cópia anterior')
+              if mudou:
+                  meta['gerado'] = max((t.get('baixado') or '') for t in meta['temas'].values())
+                  os.makedirs(f'pub/{uf}', exist_ok=True)
+                  json.dump(meta, open(mp, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+          open(os.environ['GITHUB_STEP_SUMMARY'], 'a').write('### Base própria\n' + '\n'.join(resumo) + '\n')
+          print('\n'.join(resumo))
+          PY
           cd pub
           rm -rf .git
           printf '# Base própria do AgroSat\n\nCópia diária de dados públicos (CAR, SIGEF, embargos IBAMA, PRODES, DETER) usada pelo app quando os sites do governo estão fora do ar. Gerada por ferramentas/base_propria.py no ramo main.\n' > README.md
@@ -76,7 +136,6 @@ jobs:
           git add -A
           git commit -q -m "Base própria $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" base-propria
-          du -sh . | sed 's/^/Tamanho publicado: /' >> "$GITHUB_STEP_SUMMARY"
       - name: Enviar também para o Cloudflare R2 (opcional)
         if: env.TEM_R2 == 'true'
         env:
@@ -85,7 +144,6 @@ jobs:
           AWS_DEFAULT_REGION: auto
           R2: https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
         run: |
-          set -e
           for UF in $(echo "$BASE_UFS" | tr ',' ' '); do
             [ -f "pub/$UF/meta.json" ] || continue
             aws s3 sync "pub/$UF" "s3://agrosat-base/$UF" --delete --endpoint-url "$R2" --content-type 'application/json; charset=utf-8' --only-show-errors
