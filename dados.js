@@ -364,8 +364,43 @@ const ha = (v, d) => `${fmt(v, d != null ? d : v < 10 ? 2 : v < 100 ? 1 : 0)} ha
 const pick = (p, ...ks) => { for (const k of ks) { const hit = Object.keys(p).find(x => x.toLowerCase() === k); if (hit && p[hit] !== null && p[hit] !== '') return p[hit]; } return null; };
 
 // ---------- Diagnóstico ----------
-const DL = { group: null };
-function limparDiag() { if (DL.group) { DL.group.remove(); DL.group = null; } }
+// Camadas do resultado da Situação: uma por tema, cada uma liga/desliga no botão de camadas do mapa.
+// Ao abrir, só os contornos (CAR, SIGEF, embargos) aparecem; PRODES, áreas protegidas e focos o usuário liga.
+// Um toque no mapa mostra TUDO o que está ligado naquele ponto (CAR + PRODES + …), sem uma camada esconder a outra.
+const DL = { group: null, grupos: {}, itens: {}, atual: null };
+const DL_NOMES = { car: 'CAR dos imóveis', sigef: 'SIGEF / INCRA', emb: 'Embargos IBAMA', prodes: 'Desmatamento PRODES', prot: 'Áreas protegidas e territórios', fogo: 'Focos de queimada', credito: 'Crédito rural (Sicor)', outros: 'Outros resultados' };
+const DL_LIGADOS = new Set(['car', 'sigef', 'emb']);
+function grupoDiag(k) {
+  k = k || DL.atual || 'outros';
+  if (!DL.grupos[k]) {
+    const g = L.layerGroup(); DL.grupos[k] = g;
+    if (DL_LIGADOS.has(k)) g.addTo(map);
+    try { if (typeof ctrlCamadas !== 'undefined' && ctrlCamadas) ctrlCamadas.addOverlay(g, `🔎 Resultado: ${DL_NOMES[k] || k}`); } catch (e) { }
+  }
+  return DL.grupos[k];
+}
+function infoNoPonto(latlng, clicado) {
+  const pt = turf.point([latlng.lng, latlng.lat]), secs = [];
+  for (const k of ['car', 'sigef', 'emb', 'prodes', 'prot', 'fogo', 'credito', 'outros']) {
+    const g = DL.grupos[k]; if (!g || !map.hasLayer(g)) continue;
+    const its = (DL.itens[k] || []).filter(it => {
+      if (it === clicado) return true;
+      if (!/Polygon/.test((it.ft.geometry || {}).type || '')) return false;
+      try { return turf.booleanPointInPolygon(pt, it.ft); } catch (e) { return false; }
+    });
+    if (!its.length) continue;
+    if (k === 'car') its.sort((a, b) => (b.proprio - a.proprio) || a.area - b.area);
+    secs.push(`<div style="font-size:12px;font-weight:700;color:#2f9e4f;margin:2px 0 4px">${DL_NOMES[k]}${its.length > 1 ? ` · ${its.length} neste ponto` : ''}</div>${its.map(i => i.html).join('<hr>')}`);
+  }
+  if (!secs.length && clicado) secs.push(clicado.html);
+  if (!secs.length) return;
+  L.popup({ maxHeight: 380, maxWidth: 320 }).setLatLng(latlng).setContent(secs.join('<hr style="border:0;border-top:2px solid #9aa">')).openOn(map);
+}
+function limparDiag() {
+  if (DL.group) { DL.group.remove(); DL.group = null; }
+  for (const g of Object.values(DL.grupos)) { g.remove(); try { if (typeof ctrlCamadas !== 'undefined' && ctrlCamadas) ctrlCamadas.removeLayer(g); } catch (e) { } }
+  DL.grupos = {}; DL.itens = {};
+}
 
 async function rodarDiagnostico() {
   const f = farm(); if (!f) return;
@@ -393,7 +428,8 @@ async function rodarDiagnostico() {
     try {
       const res = await fn();
       S.diag.raw = S.diag.raw || {}; S.diag.raw[k] = res;
-      const out = RENDER[k](res, F, f);
+      DL.atual = k;
+      let out; try { out = RENDER[k](res, F, f); } finally { DL.atual = null; }
       S.diag.itens[k] = { titulo: t, ...out };
     } catch (e) {
       console.error(k, e);
@@ -419,7 +455,11 @@ function pintarCard(k) {
   if (it.chart) it.chart();
 }
 function camada(feats, style, popup) {
-  feats.forEach(ft => L.geoJSON(ft, { style, pointToLayer: (g, ll) => L.circleMarker(ll, style) }).bindPopup(popup(ft)).addTo(DL.group));
+  const k = DL.atual || 'outros', g = grupoDiag(k);
+  feats.forEach(ft => {
+    const it = { ft, html: popup(ft) }; (DL.itens[k] = DL.itens[k] || []).push(it);
+    L.geoJSON(ft, { style, pointToLayer: (gg, ll) => L.circleMarker(ll, style) }).on('click', e => { L.DomEvent.stop(e); infoNoPonto(e.latlng, it); }).addTo(g);
+  });
 }
 const tabela = (cab, linhas) => `<table class="tb"><tr>${cab.map(c => `<th>${c}</th>`).join('')}</tr>${linhas.map(l => `<tr>${l.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
 
@@ -475,15 +515,12 @@ const RENDER = {
         ${dt ? `<tr><td>Inscrição</td><td>${esc(String(dt).slice(0, 10))}</td></tr>` : ''}
         </table><span style="font-size:11px;color:#888">O CAR público não traz nome do imóvel nem do proprietário (LGPD).</span></div>`;
     };
-    // um toque mostra TODOS os CAR que passam naquele ponto (onde há sobreposição, um em cima do outro)
-    rows.forEach(r => L.geoJSON(r.ft, { style: { color: '#ffd400', weight: 3, fill: true, fillOpacity: 0.01 } }).on('click', e => {
-      L.DomEvent.stop(e);
-      const pt = turf.point([e.latlng.lng, e.latlng.lat]);
-      let aqui = rows.filter(x => { try { return turf.booleanPointInPolygon(pt, x.ft); } catch (er) { return false; } });
-      if (!aqui.length) aqui = [r];
-      aqui.sort((a, b) => (b === proprio) - (a === proprio) || a.area - b.area);
-      L.popup({ maxHeight: 360, maxWidth: 300 }).setLatLng(e.latlng).setContent((aqui.length > 1 ? `<b>${aqui.length} CAR neste ponto</b><hr>` : '') + aqui.map(x => fichaCAR(x.ft)).join('<hr>')).openOn(map);
-    }).addTo(DL.group));
+    // um toque mostra TODOS os CAR que passam naquele ponto (e o que mais estiver ligado ali: PRODES, embargos…)
+    const gCar = grupoDiag('car');
+    rows.forEach(r => {
+      const it = { ft: r.ft, html: fichaCAR(r.ft), proprio: r === proprio, area: r.area }; (DL.itens.car = DL.itens.car || []).push(it);
+      L.geoJSON(r.ft, { style: { color: '#ffd400', weight: 3, fill: true, fillOpacity: 0.01 } }).on('click', e => { L.DomEvent.stop(e); infoNoPonto(e.latlng, it); }).addTo(gCar);
+    });
     const outros = rows.filter(r => r !== proprio && r.oh > 0.5);
     let nivel = 'ok', resumo;
     const reserva = feats._reserva ? ` <i>(${esc(feats._reserva)})</i>` : '';
@@ -564,7 +601,7 @@ const RENDER = {
     const fs = (res.focos || []).map(o => ({ o, pt: turf.point([+o.lon, +o.lat]) }));
     const dentro = fs.filter(x => { try { return turf.booleanPointInPolygon(x.pt, F); } catch { return false; } });
     const perto = fs.filter(x => !dentro.includes(x)).map(x => ({ ...x, km: distKm(F, x.pt) })).filter(x => x.km <= CONF.raioKm);
-    [...dentro, ...perto].forEach(x => L.circleMarker([+x.o.lat, +x.o.lon], { radius: 6, color: '#fff', weight: 1, fillColor: '#ff5a00', fillOpacity: 1 }).bindPopup(`<b>Foco de queimada</b><br>${esc(x.o.data_hora_gmt || '')}<br>${esc(x.o.satelite || '')}`).addTo(DL.group));
+    [...dentro, ...perto].forEach(x => L.circleMarker([+x.o.lat, +x.o.lon], { radius: 6, color: '#fff', weight: 1, fillColor: '#ff5a00', fillOpacity: 1 }).bindPopup(`<b>Foco de queimada</b><br>${esc(x.o.data_hora_gmt || '')}<br>${esc(x.o.satelite || '')}`).addTo(grupoDiag("fogo")));
     let nivel = 'ok', resumo = `Nenhum foco de queimada na área nem em até ${CONF.raioKm} km nos últimos ${CONF.diasFocos} dias.`;
     if (dentro.length) { nivel = 'grave'; resumo = `<b>${dentro.length} foco(s) dentro da área</b> nos últimos ${CONF.diasFocos} dias${perto.length ? `, e mais ${perto.length} a menos de ${CONF.raioKm} km` : ''}.`; }
     else if (perto.length) { nivel = 'alerta'; resumo = `${perto.length} foco(s) a menos de ${CONF.raioKm} km nos últimos ${CONF.diasFocos} dias. O mais próximo a ${fmt(Math.min(...perto.map(p => p.km)), 1)} km.`; }
