@@ -145,8 +145,19 @@ const pubData = v => { const s = String(v || ''); return /^\d{8}$/.test(s) ? `${
 /* PRODES na área: incrementos anuais, resíduo e desmatamento acumulado, Amazônia Legal e Cerrado.
    Nunca lança erro: devolve a lista (só dados consultados agora) com ._prodes = situação de cada camada,
    origem, datas e, para camadas que falharam, a última consulta válida guardada no aparelho (separada). */
+// O AgroSat consulta o PRODES da Amazônia Legal e do Cerrado. Fora deles, lista vazia NÃO quer dizer "sem desmatamento".
+const UF_AMZ_LEGAL = ['AC', 'AM', 'AP', 'MT', 'PA', 'RO', 'RR', 'TO'];
+async function prodesCobertura(b, uf) {
+  const lon = (b[0] + b[2]) / 2, lat = (b[1] + b[3]) / 2; uf = String(uf || '').toUpperCase();
+  if (UF_AMZ_LEGAL.includes(uf) || (uf === 'MA' && lon < -44)) return { ok: true, bioma: null };
+  let bioma = null;
+  try { bioma = await Promise.race([biomaNoPonto(lon, lat), new Promise(r => setTimeout(() => r(null), 12000))]); } catch (e) { console.warn('bioma', e.message); }
+  return { ok: bioma === 'Amazônia' || bioma === 'Cerrado', bioma };
+}
+const prodesSemCoberturaTxt = c => `<b>Desmatamento não verificado nesta área.</b> ${c.bioma ? `Ela fica no bioma ${c.bioma}, e o` : 'Não consegui confirmar o bioma, e o'} AgroSat consulta o PRODES só na Amazônia Legal e no Cerrado. Consulte o TerraBrasilis (INPE) antes de concluir que não há desmatamento.`;
 async function prodesNaArea(b, uf) {
   const agora = new Date().toISOString();
+  const cobertura = prodesCobertura(b, uf);
   // Cópia diária da base própria do AgroSat (Cloudflare R2): usada só nas camadas que o INPE não respondeu agora
   let basePromessa = null;
   const daBase = () => basePromessa || (basePromessa = (typeof BASEP !== 'undefined' ? BASEP.naArea(uf || 'MA', 'prodes', b) : Promise.reject(new Error('sem base própria'))));
@@ -205,7 +216,7 @@ async function prodesNaArea(b, uf) {
   const situacao = !incOk.length ? 'indisponivel' : camadas.some(c => c.situacao !== 'ao_vivo') ? 'parcial' : 'ok';
   const out = camadas.flatMap(c => c.features);
   out._prodes = {
-    situacao, consultado_em: agora, meta,
+    situacao, consultado_em: agora, meta, cobertura: await cobertura,
     camadas: camadas.map(({ features, copia, ...c }) => ({ ...c, registros: features.length, tem_copia: !!copia, copia_de: copia ? copia.salvo_em : null, copia_publicada: copia ? copia.publicado : null })),
     // Última consulta válida, só das camadas que falharam agora. Não entra nos números atuais.
     copia: camadas.filter(c => c.copia).map(c => ({ bioma: c.bioma, tipo: c.tipo, salvo_em: c.copia.salvo_em, publicado: c.copia.publicado, features: c.copia.features })),

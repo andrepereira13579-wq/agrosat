@@ -229,8 +229,22 @@
     conta.licenca = (lic.data && lic.data[0]) || null;
     conta.pronto = true;
     mostrar('app');
+    registrarUso('acesso');
     document.dispatchEvent(new CustomEvent('agrosat:conta', { detail: conta }));
   }
+
+  // ------------------------------------------------------------ registro de uso (aparece no painel de licenças)
+  // Só o tipo da ação vai para o servidor: nenhum dado da fazenda. Falha aqui nunca atrapalha o app.
+  function registrarUso(tipo) {
+    if (!conta.pronto) return;
+    try { sb.rpc('registrar_uso', { p_tipo: tipo }).then(() => { }, () => { }); } catch (e) { /* sem internet */ }
+  }
+  window.registrarUso = registrarUso;
+  const USO_BOTOES = { btnSerie: 'historico', btnCompare: 'comparacao', btnReport: 'resumo', clBtn: 'clima', mbBtn: 'uso_solo', mb2008: 'uso_solo', cobBtn: 'cobertura',
+    tdvBtn: 'tendencia', tdBtn: 'declividade', lotBtn: 'lotacao', btnEntorno: 'entorno', btnMemo: 'memorial', btn3D: 'relevo_3d' };
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button[id]'); if (b && !b.disabled && USO_BOTOES[b.id] && typeof farm === 'function' && farm()) registrarUso(USO_BOTOES[b.id]); }, true);
+  // volta ao app deixado aberto (celular): o servidor só conta outro acesso depois de 30 min
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) registrarUso('acesso'); });
 
   function mostrar(qual) {
     gate.hidden = qual === 'app';
