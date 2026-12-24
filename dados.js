@@ -404,6 +404,7 @@ function limparDiag() {
 
 async function rodarDiagnostico() {
   const f = farm(); if (!f) return;
+  window.registrarUso && registrarUso('situacao');
   const box = $('diagBox'); limparDiag();
   const F = farmFeature(f);
   const fb = turf.bbox(F);

@@ -707,6 +707,7 @@ ${itens.map(([k, t]) => { const s = est[k]; const ic = s === 'ok' ? '✅' : s ==
 
   async function gerar() {
     const f = farm(); if (!f) return;
+    window.registrarUso && registrarUso('relatorio_completo');
     const w = abrirJanela('Relatório completo');
     const aviso = progresso(w);
     $('btnFS').disabled = true;
