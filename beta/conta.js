@@ -6,7 +6,14 @@
   const CFG = window.AGROSAT_SUPABASE;
   if (!CFG || !CFG.url || !CFG.key || !window.supabase) return;   // sem configuração: app funciona como antes
 
+  // Rede fraca: nenhum pedido fica pendurado para sempre (12 s e desiste, para poder tentar de novo).
+  const fetchComPrazo = (url, op = {}) => {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 12000), s = op.signal;
+    if (s) { if (s.aborted) c.abort(); else s.addEventListener('abort', () => c.abort(), { once: true }); }
+    return fetch(url, { ...op, signal: c.signal }).finally(() => clearTimeout(t));
+  };
   const sb = window.supabase.createClient(CFG.url, CFG.key, {
+    global: { fetch: fetchComPrazo },
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'agrosat.auth' }
   });
   const conta = window.AgroConta = { sb, user: null, perfil: null, org: null, papel: null, licenca: null, pronto: false };
@@ -24,10 +31,14 @@
     [/unable to validate email|invalid email/i, 'E-mail inválido.'],
     [/provider is not enabled|unsupported provider/i, 'Este tipo de acesso ainda não está liberado. Use "Continuar com e-mail".'],
     [/access_denied|user denied|cancel/i, 'O acesso foi cancelado. Escolha uma opção para entrar.'],
-    [/failed to fetch|network/i, 'Sem conexão com o servidor. Verifique a internet.'],
+    [/failed to fetch|load failed|network|abort|timed? ?out/i, 'A internet falhou antes de chegar ao servidor. Verifique o sinal e tente de novo.'],
     [/você já é dono de uma organização/i, 'Você já tem uma organização cadastrada.'],
   ];
   const traduz = e => { const m = (e && (e.message || e.error_description || e)) + ''; const t = ERROS.find(([r]) => r.test(m)); return t ? t[1] : m; };
+
+  // Falha de internet (não é senha errada nem conta bloqueada): "Load failed" é o texto do Safari.
+  const ehRede = e => !!e && (e.name === 'AuthRetryableFetchError' || /failed to fetch|load failed|network|abort|timed? ?out/i.test((e.message || e) + ''));
+  const seRede = e => { if (ehRede(e)) throw e; };
 
   // ------------------------------------------------------------ tela de acesso
   const gate = document.createElement('div');
@@ -157,7 +168,7 @@
   el('auEsqueci').onclick = e => { e.preventDefault(); setModo('recuperar'); };
   el('auCriar').onclick = e => { e.preventDefault(); setModo('criar'); };
   el('auJaTenho').onclick = e => { e.preventDefault(); setModo('entrar'); };
-  el('auVoltar').onclick = e => { e.preventDefault(); if (modo === 'novasenha' && conta.user) { setModo('inicio'); carregar(); } else setModo('inicio'); };
+  el('auVoltar').onclick = e => { e.preventDefault(); if (modo === 'novasenha' && conta.user) { setModo('inicio'); recarregar(); } else setModo('inicio'); };
   el('orgSair').onclick = e => { e.preventDefault(); sair(); };
 
   el('auForm').onsubmit = async e => {
@@ -204,7 +215,8 @@
 
   // ------------------------------------------------------------ estado da conta
   async function carregar() {
-    const { data: { session } } = await sb.auth.getSession();
+    const { data: { session }, error: erroSessao } = await sb.auth.getSession();
+    seRede(erroSessao);   // sem internet não dá para saber se a sessão vale: não manda para o login
     conta.user = session ? session.user : null;
     if (!conta.user) { conta.org = conta.licenca = conta.perfil = null; mostrar('login'); return; }
     try { const pv = (conta.user.app_metadata || {}).provider; if (pv) localStorage.setItem(ULTIMO, pv); } catch (e) { /* modo privado */ }
@@ -214,6 +226,7 @@
       sb.from('organization_members').select('role, organizations(id, name, kind)').eq('user_id', conta.user.id)
         .order('created_at', { ascending: true }).limit(1).maybeSingle()
     ]);
+    seRede(perfil.error); seRede(membro.error);
     if (perfil.error || membro.error) { mostrar('login'); msg(traduz(perfil.error || membro.error)); return; }
     conta.perfil = perfil.data || {};
     conta.org = membro.data && membro.data.organizations;
@@ -226,6 +239,7 @@
       mostrar('org'); return;
     }
     const lic = await sb.rpc('minha_licenca', { org: conta.org.id });
+    seRede(lic.error);
     conta.licenca = (lic.data && lic.data[0]) || null;
     conta.pronto = true;
     mostrar('app');
@@ -325,7 +339,7 @@
   // ------------------------------------------------------------ início
   sb.auth.onAuthStateChange((evento) => {
     if (evento === 'PASSWORD_RECOVERY') { mostrar('login'); setModo('novasenha'); return; }
-    if (evento === 'SIGNED_IN' || evento === 'SIGNED_OUT') setTimeout(() => { if (modo !== 'novasenha') carregar(); }, 0);
+    if (evento === 'SIGNED_IN' || evento === 'SIGNED_OUT') setTimeout(() => { if (modo !== 'novasenha') recarregar(); }, 0);
   });
   setModo('entrar'); provedores();
   // Volta do Google/Apple com erro (ex.: a pessoa cancelou): mostra o motivo e limpa o endereço.
@@ -338,15 +352,35 @@
   if (/type=recovery/.test(location.hash)) { mostrar('login'); setModo('novasenha'); }
   else iniciar();
 
-  // Abre a conta mostrando "Conectando…". Se o servidor não responder (sem internet, servidor fora do ar),
-  // avisa e oferece "Tentar de novo" em vez de deixar a tela vazia.
+  // Abre a conta mostrando "Conectando…". Se a internet falhar, tenta de novo sozinho algumas vezes e só
+  // então oferece o botão. A pessoa continua com a conta aberta: falha de rede nunca leva para o login.
   function iniciar() {
+    const vez = iniciar.vez = (iniciar.vez || 0) + 1, atual = () => vez === iniciar.vez;
+    const ESPERAS = [1500, 3000, 6000];
     gate.hidden = false; gate.querySelector('.authcard').hidden = true; el('orgCard').hidden = true;
     const txt = el('auEsperaTxt'), bt = el('auTentar');
     el('auEspera').hidden = false; txt.textContent = 'Conectando ao servidor…'; bt.hidden = true;
-    const falhou = t => { if (el('auEspera').hidden) return; txt.textContent = t; bt.hidden = false; };
-    const relogio = setTimeout(() => falhou('O servidor não respondeu. Verifique a internet e toque em "Tentar de novo".'), 15000);
-    carregar().then(() => clearTimeout(relogio), e => { clearTimeout(relogio); falhou('Não foi possível abrir sua conta: ' + traduz(e)); });
+    const falhou = t => { if (!atual() || el('auEspera').hidden) return; txt.textContent = t; bt.hidden = false; };
+    const lento = setTimeout(() => falhou('A internet está fraca. Ainda estou tentando abrir sua conta…'), 9000);
+    // A biblioteca guarda a última falha de renovação da sessão e a repete por um tempo, mesmo com a rede de volta.
+    const tentar = n => (sb.auth.lastRefreshFailure = null, carregar()).then(() => clearTimeout(lento), e => {
+      if (!atual()) { clearTimeout(lento); return; }
+      if (ehRede(e) && n < ESPERAS.length) {
+        falhou('A internet falhou. Tentando de novo (' + (n + 2) + ' de ' + (ESPERAS.length + 1) + ')…');
+        setTimeout(() => { if (atual() && !conta.pronto) tentar(n + 1); }, ESPERAS[n]);
+        return;
+      }
+      clearTimeout(lento);
+      falhou(ehRede(e) ? 'Sem conexão com o servidor. Sua conta continua aberta neste aparelho: assim que o sinal voltar, toque em "Tentar de novo".'
+        : 'Não foi possível abrir sua conta: ' + traduz(e));
+    });
+    tentar(0);
   }
+  // Atualiza a conta (login, volta ao app). Com o app já aberto, falha de internet não interrompe o uso.
+  function recarregar() {
+    if (!conta.pronto) { iniciar(); return; }
+    carregar().catch(e => { if (!ehRede(e)) console.warn('conta', e); });
+  }
+  window.addEventListener('online', () => { if (!conta.pronto && !el('auEspera').hidden) iniciar(); });
   el('auTentar').onclick = iniciar;
 })();
